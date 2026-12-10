@@ -24,5 +24,5 @@ class RoutingTest {
  assertEquals(1,db.queryForObject("SELECT count(*) FROM tasks WHERE state='ASSIGNED'",Integer.class));
  assertEquals("high",db.queryForObject("SELECT idem FROM tasks WHERE state='ASSIGNED'",String.class));
  }
- @Test void retriesAndIdempotency(){UUID agent=UUID.randomUUID();service.agent(agent,"sales","AVAILABLE");var t=service.create("key","CALL","sales",1,60);assertEquals(t.get("id"),service.create("key","CALL","sales",1,60).get("id"));UUID id=(UUID)t.get("id");for(int i=0;i<3;i++){db.update("UPDATE tasks SET ready_at=now() WHERE id=?",id);assertTrue(tx.execute(s->service.route()));tx.executeWithoutResult(s->service.finish(id,false));}assertEquals("DEAD_LETTER",service.task(id).get("state"));}
+ @Test void retriesAndIdempotency(){UUID agent=UUID.randomUUID();service.agent(agent,"sales","AVAILABLE");var t=service.create("key","CALL","sales",1,60);assertEquals(t.get("id"),service.create("key","CALL","sales",1,60).get("id"));UUID id=(UUID)t.get("id");for(int i=0;i<3;i++){db.update("UPDATE tasks SET ready_at=now() WHERE id=?",id);assertEquals(Boolean.TRUE,tx.execute(s->service.route()));tx.executeWithoutResult(s->service.finish(id,false));}assertEquals("DEAD_LETTER",service.task(id).get("state"));}
 }
