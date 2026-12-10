@@ -12,7 +12,10 @@ public class RoutingService {
  @Transactional public Map<String,Object> create(String key,String channel,String skill,int priority,int sla){
  UUID id=UUID.randomUUID();
  db.update("INSERT INTO tasks(id,idem,channel,skill,priority,deadline) VALUES (?,?,?,?,?,now()+?*interval '1 second') ON CONFLICT(idem) DO NOTHING",id,key,channel,skill,priority,sla);
- return db.queryForMap("SELECT * FROM tasks WHERE idem=?",key);
+ var task=db.queryForMap("SELECT *, extract(epoch from deadline-created)::int AS original_sla FROM tasks WHERE idem=?",key);
+ if(!channel.equals(task.get("channel"))||!skill.equals(task.get("skill"))||priority!=((Number)task.get("priority")).intValue()||sla!=((Number)task.get("original_sla")).intValue())throw new ResponseStatusException(HttpStatus.CONFLICT,"Idempotency key reused with different payload");
+ task.remove("original_sla");
+ return task;
  }
  @Transactional public void agent(UUID id,String skill,String status){
  if(status.equals("BUSY")) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"BUSY is managed by routing");
@@ -30,7 +33,7 @@ public class RoutingService {
  if(agents.isEmpty())return false;
  Object agent=agents.getFirst().get("id"),id=task.get("id");
  db.update("UPDATE agents SET status='BUSY' WHERE id=?",agent);
- db.update("UPDATE tasks SET state='ASSIGNED',agent_id=?,assigned_at=now(),attempts=attempts+1 WHERE id=?",agent,id);
+ db.update("UPDATE tasks SET state='ASSIGNED',agent_id=?,assigned_at=now(),breached=breached OR deadline<now(),attempts=attempts+1 WHERE id=?",agent,id);
  event(id,"ASSIGNED");return true;
  }
  @Transactional public void finish(UUID id,boolean answered){
