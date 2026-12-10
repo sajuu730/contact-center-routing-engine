@@ -18,12 +18,15 @@ public class RoutingService {
  if(status.equals("BUSY")) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"BUSY is managed by routing");
  int n=db.update("INSERT INTO agents(id,skill,status) VALUES (?,?,?) ON CONFLICT(id) DO UPDATE SET skill=excluded.skill,status=excluded.status,idle_since=now() WHERE agents.status <> 'BUSY'",id,skill,status);
  if(n==0)throw new ResponseStatusException(HttpStatus.CONFLICT,"Agent has an active assignment");
+ db.update("DELETE FROM agent_skills WHERE agent_id=?",id);
+ for(String item:skill.split(",")){String clean=item.trim();if(!clean.isEmpty())db.update("INSERT INTO agent_skills VALUES (?,?) ON CONFLICT DO NOTHING",id,clean);}
+
  }
  @Transactional public boolean route(){
- var rows=db.queryForList("SELECT t.id,t.skill FROM tasks t WHERE state='WAITING' AND ready_at<=now() AND EXISTS(SELECT 1 FROM agents a WHERE a.skill=t.skill AND a.status='AVAILABLE') ORDER BY priority DESC,created,id LIMIT 1 FOR UPDATE OF t SKIP LOCKED");
+ var rows=db.queryForList("SELECT t.id,t.skill FROM tasks t WHERE state='WAITING' AND ready_at<=now() AND EXISTS(SELECT 1 FROM agents a WHERE a.status='AVAILABLE' AND EXISTS(SELECT 1 FROM agent_skills sk WHERE sk.agent_id=a.id AND sk.skill=t.skill)) ORDER BY priority DESC,created,id LIMIT 1 FOR UPDATE OF t SKIP LOCKED");
  if(rows.isEmpty())return false;
  var task=rows.getFirst();
- var agents=db.queryForList("SELECT id FROM agents WHERE skill=? AND status='AVAILABLE' ORDER BY idle_since,id LIMIT 1 FOR UPDATE SKIP LOCKED",task.get("skill"));
+ var agents=db.queryForList("SELECT id FROM agents WHERE status='AVAILABLE' AND EXISTS(SELECT 1 FROM agent_skills sk WHERE sk.agent_id=agents.id AND sk.skill=?) ORDER BY idle_since,id LIMIT 1 FOR UPDATE SKIP LOCKED",task.get("skill"));
  if(agents.isEmpty())return false;
  Object agent=agents.getFirst().get("id"),id=task.get("id");
  db.update("UPDATE agents SET status='BUSY' WHERE id=?",agent);

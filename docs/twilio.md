@@ -1,0 +1,2 @@
+# Twilio integration guide
+The engine is independent of Twilio. A future adapter can map TaskRouter task attributes to channel, skill, priority and SLA; map worker activities to agent availability; and persist TaskRouter SIDs as idempotency keys. Validate webhook signatures and reconcile assignment lifecycle events. Test with a dedicated trial account before connecting live calls. No live account or credentials are configured.

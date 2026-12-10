@@ -14,7 +14,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class RoutingTest {
  @Container static PostgreSQLContainer<?> pg=new PostgreSQLContainer<>("postgres:16");
  JdbcTemplate db; RoutingService service; TransactionTemplate tx;
- @BeforeEach void setup(){var ds=new DriverManagerDataSource(pg.getJdbcUrl(),pg.getUsername(),pg.getPassword());Flyway.configure().dataSource(ds).load().migrate();db=new JdbcTemplate(ds);db.execute("TRUNCATE outbox,tasks,agents");service=new RoutingService(db);tx=new TransactionTemplate(new DataSourceTransactionManager(ds));}
+ @BeforeEach void setup(){var ds=new DriverManagerDataSource(pg.getJdbcUrl(),pg.getUsername(),pg.getPassword());Flyway.configure().dataSource(ds).load().migrate();db=new JdbcTemplate(ds);db.execute("TRUNCATE outbox,tasks,agent_skills,agents");service=new RoutingService(db);tx=new TransactionTemplate(new DataSourceTransactionManager(ds));}
  @Test void prioritySkillAndConcurrency() throws Exception {
  UUID agent=UUID.randomUUID();service.agent(agent,"sales","AVAILABLE");
  service.create("wrong","CALL","other",100,60);
