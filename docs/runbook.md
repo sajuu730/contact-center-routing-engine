@@ -1,0 +1,2 @@
+# Runbook
+Run `docker compose up --build`. Check `/actuator/health` and `docker compose logs app`. PostgreSQL is authoritative; inspect waiting tasks and unpublished outbox rows if routing stalls. Redis failure pauses routing; restore Redis to resume. Kafka delivery is at least once; consumers must deduplicate event IDs. Never delete pending tasks to recover. Local credentials are development-only.

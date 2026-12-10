@@ -1,0 +1,5 @@
+CREATE TABLE agents(id uuid PRIMARY KEY, skill text NOT NULL, status text NOT NULL CHECK(status IN ('AVAILABLE','BUSY','OFFLINE')), idle_since timestamptz NOT NULL DEFAULT now());
+CREATE TABLE tasks(id uuid PRIMARY KEY, idem text UNIQUE NOT NULL, channel text NOT NULL, skill text NOT NULL, priority int NOT NULL, deadline timestamptz NOT NULL, created timestamptz NOT NULL DEFAULT now(), state text NOT NULL DEFAULT 'WAITING', agent_id uuid REFERENCES agents(id), attempts int NOT NULL DEFAULT 0, assigned_at timestamptz, ready_at timestamptz NOT NULL DEFAULT now(), breached boolean NOT NULL DEFAULT false);
+CREATE UNIQUE INDEX one_active_task_per_agent ON tasks(agent_id) WHERE state='ASSIGNED';
+CREATE INDEX waiting_tasks ON tasks(priority DESC,created) WHERE state='WAITING';
+CREATE TABLE outbox(id bigserial PRIMARY KEY, task_id uuid NOT NULL, event_type text NOT NULL, published boolean NOT NULL DEFAULT false);
