@@ -37,7 +37,7 @@ public class RoutingService {
  event(id,"ASSIGNED");return true;
  }
  @Transactional public void finish(UUID id,boolean answered){
- var rows=db.queryForList("SELECT * FROM tasks WHERE id=? AND state='ASSIGNED' FOR UPDATE",id);
+ var rows=db.queryForList("SELECT * FROM tasks WHERE id=? AND state='ASSIGNED' AND (? OR assigned_at<now()-interval '30 seconds') FOR UPDATE",id,answered);
  if(rows.isEmpty())return;
  var t=rows.getFirst(); boolean dead=!answered&&((Number)t.get("attempts")).intValue()>=3;
  String state=answered?"COMPLETED":dead?"DEAD_LETTER":"WAITING";
