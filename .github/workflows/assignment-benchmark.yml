@@ -1,0 +1,76 @@
+name: Routing assignment benchmark
+on:
+  workflow_dispatch:
+  push:
+    paths: ['.github/workflows/assignment-benchmark.yml']
+permissions:
+  contents: read
+jobs:
+  assignment:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up -d --build
+      - name: Wait for service
+        run: |
+          for i in $(seq 1 90); do
+            if curl -fsS http://localhost:8080/actuator/health; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+      - name: Measure complete task lifecycles
+        run: |
+          mkdir -p results
+          python3 - <<'PY' | tee results/assignment.json
+          import concurrent.futures as cf, json, time, urllib.request, uuid, math
+          base='http://localhost:8080'
+          def req(method,path,body=None,key=None):
+              headers={'Content-Type':'application/json'}
+              if key: headers['Idempotency-Key']=key
+              data=json.dumps(body).encode() if body is not None else None
+              with urllib.request.urlopen(urllib.request.Request(base+path,data=data,headers=headers,method=method),timeout=10) as r:
+                  raw=r.read()
+                  return json.loads(raw) if raw else None
+          agents=[str(uuid.uuid4()) for _ in range(20)]
+          for a in agents: req('PUT','/agents/'+a,{'skill':'benchmark','status':'AVAILABLE'})
+          def lifecycle(i):
+              start=time.monotonic()
+              task=req('POST','/tasks',{'channel':'CHAT','skill':'benchmark','priority':50,'slaSeconds':120},'assignment-'+str(i))
+              ident=str(task['id'])
+              while time.monotonic()-start<60:
+                  t=req('GET','/tasks/'+ident)
+                  if t['state']=='ASSIGNED':
+                      latency=(time.monotonic()-start)*1000
+                      req('POST','/tasks/'+ident+'/complete')
+                      return {'id':ident,'assignment_ms':latency,'completed':req('GET','/tasks/'+ident)['state']=='COMPLETED'}
+                  time.sleep(.1)
+              raise TimeoutError(ident)
+          start=time.monotonic()
+          rows=[]; errors=[]
+          with cf.ThreadPoolExecutor(max_workers=10) as pool:
+              futures=[pool.submit(lifecycle,i) for i in range(100)]
+              for f in cf.as_completed(futures):
+                  try: rows.append(f.result())
+                  except Exception as e: errors.append(repr(e))
+          elapsed=time.monotonic()-start
+          values=sorted(r['assignment_ms'] for r in rows)
+          completed=sum(r['completed'] for r in rows)
+          p=lambda q: values[max(0,math.ceil(len(values)*q)-1)] if values else None
+          print(json.dumps({'submitted':100,'agents':20,'concurrency':10,'completed':completed,'elapsed_seconds':elapsed,'completed_per_second':completed/elapsed,'observed_assignment_p95_ms':p(.95),'observed_assignment_p99_ms':p(.99),'poll_interval_ms':100,'errors':errors,'samples':rows},indent=2))
+          assert completed==100 and not errors
+          PY
+      - name: Verify persisted assignment invariants
+        run: |
+          docker compose exec -T postgres psql -U routing -d routing -c "SELECT state,count(*) FROM tasks GROUP BY state;" | tee results/states.txt
+          docker compose exec -T postgres psql -U routing -d routing -Atc "SELECT count(*) FROM (SELECT agent_id FROM tasks WHERE state='ASSIGNED' GROUP BY agent_id HAVING count(*)>1) duplicates" | tee results/duplicate-active-agents.txt
+          test "$(cat results/duplicate-active-agents.txt)" = 0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: routing-assignment-results
+          path: results/
+      - if: failure()
+        run: docker compose logs --no-color
+      - if: always()
+        run: docker compose down -v
