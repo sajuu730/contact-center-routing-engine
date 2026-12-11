@@ -34,19 +34,19 @@ It demonstrates transactional task assignment, skill matching, priority-aware sc
 
 ## Verified benchmark
 
-The following results were captured from [CI run #3](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/48550480955) on 2026-12-10, commit [880cbf3](https://github.com/sajuu730/contact-center-routing-engine/commit/880cbf37a1a0dc7781251480b126103f8912523c).
+The following results were captured from [CI run #9](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/48712952169) on 2026-12-11, commit [9cae955](https://github.com/sajuu730/contact-center-routing-engine/commit/9cae9555fea9e147f15e0545cbcadac762743d8b).
 
 | Metric | Observed |
 | --- | ---: |
-| HTTP requests | 96,037 |
-| Task-intake throughput | 3,201.04 requests/s |
-| Mean HTTP latency | 3.02 ms |
-| Median HTTP latency | 2.33 ms |
-| P90 HTTP latency | 5.17 ms |
-| P95 HTTP latency | 6.84 ms |
-| Maximum HTTP latency | 167.57 ms |
-| HTTP failure rate | 0 / 96,037 (0.00%) |
-| Integration test methods | 2 passed, 0 failed |
+| HTTP requests | 99,098 |
+| Task-intake throughput | 3,303.07 requests/s |
+| Mean HTTP latency | 2.92 ms |
+| Median HTTP latency | 2.18 ms |
+| P90 HTTP latency | 5.13 ms |
+| P95 HTTP latency | 7.08 ms |
+| Maximum HTTP latency | 142.52 ms |
+| HTTP failure rate | 0 / 99,098 (0.00%) |
+| Integration test methods | 3 passed, 0 failed |
 | Compose smoke test and image publication | Passed |
 
 **Methodology:** GitHub-hosted Ubuntu runner, Docker Compose stack, k6 1.2.3, 10 virtual users, 30 seconds, closed-loop POST /tasks traffic with unique idempotency keys. Thresholds: p95 below 500 ms and error rate below 1%. Both passed.
