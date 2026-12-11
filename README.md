@@ -180,13 +180,13 @@ Repeat the original POST with the same key to retrieve the existing task rather 
 
 ### Validation
 
-Channel must be CALL, CHAT or EMAIL; skill must be nonblank, priority 0–100 and SLA at least one second. Unknown task reads return 404. Invalid request bodies return 400. Idempotency currently deduplicates by key alone; conflicting payload detection is a known follow-up.
+Channel must be CALL, CHAT or EMAIL; skill must be nonblank, priority 0–100 and SLA at least one second. Unknown task reads return 404. Invalid request bodies return 400. Reusing an idempotency key with a different channel, skill, priority or SLA returns HTTP 409 Conflict.
 
 ## Reliability model
 
 | Failure / invariant | Mechanism | Boundary |
 | --- | --- | --- |
-| Duplicate task creation | Unique idempotency key | Same key with different payload is not yet rejected |
+| Duplicate task creation | Unique idempotency key | Conflicting channel, skill, priority or SLA returns HTTP 409 |
 | Double assignment | Transactional task and agent row locks; unique partial index on assigned agent | One active task per agent |
 | Redis lease expiration | Database remains authoritative; token-checked Lua release | Lease is coordination, not correctness |
 | No answer | 30-second timeout, five-second retry delay, maximum three attempts | Attempt fencing is a follow-up |
@@ -261,7 +261,7 @@ Dockerfile                    Multi-stage Java image
 - PostgreSQL is the durable priority queue and source of truth. Redis is currently a scheduling lease, not a second queue. This avoids dual-write inconsistency.
 - Pull-based workers and bounded batches simplify recovery at the cost of polling overhead.
 - The implementation targets a single active task per agent, not channel-specific capacity, skill proficiency or tenant isolation.
-- Remaining hardening includes stale-attempt fencing, stronger idempotency semantics, durable deployment volumes, richer metrics, full dependency integration tests and an end-to-end assignment benchmark.
+- Remaining hardening includes stale-attempt fencing, durable deployment volumes, richer metrics, full dependency integration tests and an end-to-end assignment benchmark.
 - Twilio TaskRouter/Flex compatibility is a design inspiration; no live Twilio integration or customer deployment is claimed.
 
 See [architecture decision](docs/adr-001.md), [runbook](docs/runbook.md), [Twilio integration guide](docs/twilio.md), [changelog](CHANGELOG.md) and [contributing](CONTRIBUTING.md).
