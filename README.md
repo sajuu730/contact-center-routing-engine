@@ -51,7 +51,24 @@ The following results were captured from [CI run #9](https://github.com/sajuu730
 
 **Methodology:** GitHub-hosted Ubuntu runner, Docker Compose stack, k6 1.2.3, 10 virtual users, 30 seconds, closed-loop POST /tasks traffic with unique idempotency keys. Thresholds: p95 below 500 ms and error rate below 1%. Both passed.
 
-**Interpretation:** this is an intake benchmark, not end-to-end routing throughput. The script does not provision a population of agents or measure assignment completion, queue wait percentiles or failover. Results depend on runner resources and workload; they are not a production capacity guarantee. JaCoCo reports are generated as CI artifacts; no coverage percentage is asserted until measured.
+**Interpretation:** this is an intake benchmark, not end-to-end routing throughput. The script does not provision a population of agents or measure assignment completion, queue wait percentiles or failover. Results depend on runner resources and workload; they are not a production capacity guarantee. 
+
+### Latest measured verification (2026-12-13)
+
+[CI run #13](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/49053906483), commit `c1d9a468`, reported the following directly in the verify job logs:
+
+| Metric | Observed |
+| --- | ---: |
+| HTTP requests | 89,842 |
+| Task-intake throughput | 2,994.29 requests/s |
+| P95 HTTP latency | 7.33 ms |
+| HTTP failure rate | 0 / 89,842 (0.00%) |
+| Tests | 4 passed, 0 failed, 0 skipped |
+| JaCoCo instruction coverage | 358/708 (50.56%) |
+| JaCoCo branch coverage | 22/48 (45.83%) |
+| JaCoCo line coverage | 33/63 (52.38%) |
+
+The 85% coverage target is not met. The successful CI run is not evidence of full release readiness. The coverage artifact is available from the linked run.
 
 ## Architecture
 
