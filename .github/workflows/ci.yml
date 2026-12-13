@@ -30,7 +30,17 @@ jobs:
         with:
           name: coverage
           path: target/site/jacoco
-      - run: docker compose up -d --build
+      - name: Build runtime image from verified JAR
+        run: |
+          docker build -t routing-engine-ci:verified -f - . <<'DOCKERFILE'
+          FROM eclipse-temurin:21-jre
+          WORKDIR /app
+          COPY target/routing-engine-0.1.0.jar app.jar
+          USER 10001
+          ENTRYPOINT ["java","-jar","app.jar"]
+          DOCKERFILE
+          printf 'services:\n  app:\n    image: routing-engine-ci:verified\n' > compose.override.yaml
+          docker compose up -d --no-build
       - run: |
           for i in $(seq 1 90); do
             if curl -fsS http://localhost:8080/actuator/health; then exit 0; fi
@@ -42,7 +52,7 @@ jobs:
       - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
           echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
-          docker build -t "ghcr.io/$GITHUB_REPOSITORY:$GITHUB_SHA" .
+          docker tag routing-engine-ci:verified "ghcr.io/$GITHUB_REPOSITORY:$GITHUB_SHA"
           docker push "ghcr.io/$GITHUB_REPOSITORY:$GITHUB_SHA"
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
