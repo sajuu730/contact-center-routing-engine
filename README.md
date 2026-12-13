@@ -53,7 +53,7 @@ The following results were captured from [CI run #9](https://github.com/sajuu730
 
 **Interpretation:** this is an intake benchmark, not end-to-end routing throughput. The script does not provision a population of agents or measure assignment completion, queue wait percentiles or failover. Results depend on runner resources and workload; they are not a production capacity guarantee. 
 
-### Latest measured verification (2026-12-13)
+### Earlier measured verification (2026-12-13)
 
 [CI run #13](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/49053906483), commit `c1d9a468`, reported the following directly in the verify job logs:
 
@@ -69,6 +69,23 @@ The following results were captured from [CI run #9](https://github.com/sajuu730
 | JaCoCo line coverage | 33/63 (52.38%) |
 
 The 85% coverage target is not met. The successful CI run is not evidence of full release readiness. The coverage artifact is available from the linked run.
+
+### Latest measured verification (2026-12-13)
+
+[CI run #15](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/49084775704), commit `37f8c258`, verified the runtime image built from the tested Maven JAR.
+
+| Metric | Observed |
+| --- | ---: |
+| HTTP requests | 107,030 |
+| Task-intake throughput | 3,567.16 requests/s |
+| P95 HTTP latency | 6.08 ms |
+| HTTP failure rate | 0 / 107,030 (0.00%) |
+| Tests | 4 passed, 0 failed, 0 skipped |
+| JaCoCo instruction coverage | 50.56% |
+| JaCoCo branch coverage | 45.83% |
+| JaCoCo line coverage | 52.38% |
+
+Health check, k6 and GHCR push succeeded. Published image digest: `sha256:a07412f52980c9e4531b6d4e5fc8dc4e5455410338457d6dd8d4f54ed46cdb47`. Coverage remains below target; this is not release readiness or end-to-end routing performance.
 
 ## Architecture
 
