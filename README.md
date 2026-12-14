@@ -300,3 +300,4 @@ Dockerfile                    Multi-stage Java image
 
 See [architecture decision](docs/adr-001.md), [runbook](docs/runbook.md), [Twilio integration guide](docs/twilio.md), [changelog](CHANGELOG.md) and [contributing](CONTRIBUTING.md).
 
+**Verification checklist:** Exercise simultaneous task claims, repeated idempotency keys and unavailable agents; verify no duplicate assignment and record SLA outcomes.
