@@ -300,4 +300,4 @@ Dockerfile                    Multi-stage Java image
 
 See [architecture decision](docs/adr-001.md), [runbook](docs/runbook.md), [Twilio integration guide](docs/twilio.md), [changelog](CHANGELOG.md) and [contributing](CONTRIBUTING.md).
 
-**Verification checklist:** Exercise simultaneous task claims, repeated idempotency keys and unavailable agents; verify no duplicate assignment and record SLA outcomes.
+**How to verify:** For a focused SLA regression, use an isolated assigned task with a past assignment timestamp and deadline, run the timeout transition, then assert both `WAITING` and `breached=true`. Repeat with an unexpired deadline and assert `breached=false`. A passing general CI suite is not proof that these assertions ran.
