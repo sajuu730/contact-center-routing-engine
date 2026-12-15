@@ -60,4 +60,24 @@ class RoutingTest {
  assertEquals("BUSY",db.queryForObject("SELECT status FROM agents WHERE id=?",String.class,agent));
  assertEquals(2,((Number)service.task(id).get("attempts")).intValue());
  }
+
+ @Test void timeoutPreservesSlaBreach(){
+  for(boolean expired:new boolean[]{true,false}){
+   UUID agent=UUID.randomUUID();service.agent(agent,"sla","AVAILABLE");
+   UUID id=(UUID)service.create("sla-"+expired,"CHAT","sla",50,60).get("id");
+   assertEquals(Boolean.TRUE,tx.execute(s->service.route()));
+   db.update("UPDATE tasks SET assigned_at=now()-interval '31 seconds',deadline=now()+?*interval '1 second' WHERE id=?",expired?-1:60,id);
+   tx.executeWithoutResult(s->service.finish(id,false));
+   assertEquals("WAITING",service.task(id).get("state"));
+   assertEquals(expired,service.task(id).get("breached"));
+   assertEquals("AVAILABLE",db.queryForObject("SELECT status FROM agents WHERE id=?",String.class,agent));
+   db.update("UPDATE tasks SET ready_at=now()+interval '1 hour' WHERE id=?",id);
+  }
+ }
+ @Test void conflictingIdempotencyPayloadIsRejected(){
+  service.create("conflict","CHAT","sales",50,60);
+  var error=assertThrows(org.springframework.web.server.ResponseStatusException.class,()->service.create("conflict","CHAT","sales",51,60));
+  assertEquals(409,error.getStatusCode().value());
+  assertEquals(1,db.queryForObject("SELECT count(*) FROM tasks WHERE idem='conflict'",Integer.class));
+ }
 }
