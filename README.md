@@ -87,6 +87,24 @@ The 85% coverage target is not met. The successful CI run is not evidence of ful
 
 Health check, k6 and GHCR push succeeded. Published image digest: `sha256:a07412f52980c9e4531b6d4e5fc8dc4e5455410338457d6dd8d4f54ed46cdb47`. Coverage remains below target; this is not release readiness or end-to-end routing performance.
 
+## Latest CI verification (2026-12-15)
+
+[CI run #20](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/49534412269), commit [74ec76a](https://github.com/sajuu730/contact-center-routing-engine/commit/74ec76a65e8b7e7919055346345f9293f2642c08), reported:
+
+| Metric | Observed |
+| --- | ---: |
+| HTTP requests | 41,050 |
+| Task-intake throughput | 1,367.63 requests/s |
+| Mean HTTP latency | 7.19 ms |
+| P95 HTTP latency | 16.19 ms |
+| HTTP failures | 0 / 41,050 |
+| Tests | 6 passed, 0 failed, 0 skipped |
+| Instruction coverage | 369/713 (51.75%) |
+| Branch coverage | 23/48 (47.92%) |
+| Line coverage | 33/63 (52.38%) |
+
+Both k6 thresholds passed. GHCR image digest: `sha256:81b8f49f3a704f17b7c3576dab1ee2fa3a152f91eb78952e1836cf6ad73d4698`. Coverage remains below the 85% target. This workload measures task intake only, not end-to-end assignment or completion. Results are from the linked CI job, not a production deployment.
+
 ## Architecture
 
 ```mermaid
