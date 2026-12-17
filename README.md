@@ -105,6 +105,12 @@ Health check, k6 and GHCR push succeeded. Published image digest: `sha256:a07412
 
 Both k6 thresholds passed. GHCR image digest: `sha256:81b8f49f3a704f17b7c3576dab1ee2fa3a152f91eb78952e1836cf6ad73d4698`. Coverage remains below the 85% target. This workload measures task intake only, not end-to-end assignment or completion. Results are from the linked CI job, not a production deployment.
 
+## Latest CI verification (run #21, 2026-12-15)
+
+[CI run #21](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/49608057586), commit `1b49d59`, verified six tests with no failures, errors or skips. The verify job reported 87,908 HTTP requests, 2,929.73 requests/s, mean latency 3.30 ms, p95 8.17 ms and zero HTTP failures. JaCoCo instruction coverage was 369/713 (51.75%), branch coverage 23/48 (47.92%) and line coverage 33/63 (52.38%). Image publication succeeded with digest `sha256:d96b5bf79be68d062e5ba517740068713ce2de430e0e5ea25a116dc6689fd51d`.
+
+These are task-intake measurements, not end-to-end routing results. Coverage remains below the 85% target.
+
 ## Architecture
 
 ```mermaid
