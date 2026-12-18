@@ -111,6 +111,10 @@ Both k6 thresholds passed. GHCR image digest: `sha256:81b8f49f3a704f17b7c3576dab
 
 These are task-intake measurements, not end-to-end routing results. Coverage remains below the 85% target.
 
+## Latest CI verification (run #22, 2026-12-17)
+
+[CI run #22](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/50025104842), commit `2254eeb`, reported six tests passed with no failures, errors or skips; 85,160 HTTP requests, 2,838.46 requests/s, mean latency 3.41 ms, p95 8.05 ms and zero HTTP failures. Both k6 thresholds passed. GHCR image digest: `sha256:48c9aa099bb577b14f99146779390ebfd913dbea025c992374c14a86048a64d9`. The coverage artifact was uploaded; the coverage percentage for this run has not been independently extracted. This is an intake-only benchmark, not release verification.
+
 ## Architecture
 
 ```mermaid
