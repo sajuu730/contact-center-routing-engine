@@ -127,6 +127,10 @@ These are task-intake measurements, not end-to-end routing results. Coverage rem
 
 [CI run #25](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/50610366190), commit `d985ff83`, recorded six tests passed with zero failures, errors or skips; 51,669 HTTP requests, 1,722.20 requests/s, mean latency 5.68 ms, p95 11.19 ms and zero HTTP failures. GHCR image digest: `sha256:7e4cdb466716090b372520c01b9d30c3dc41b6f04d7254a90f555724b5eb4d3e`. Exact coverage for this run remains unverified. This is task-intake performance, not end-to-end routing or release readiness.
 
+## CI verification (run #26, 2026-12-21)
+
+[CI run #26](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/50739388732), commit `70974c2`, passed six tests with zero failures, errors or skips. k6 recorded 72,226 HTTP requests, 2,407.24 requests/s, mean latency 4.02 ms, p95 10.21 ms and zero HTTP failures. Published GHCR image digest: `sha256:ac06cde6888780f6de2b2d355b1769c1c22ed9dc0d435de10d2e5e4fd85e500d`. The [coverage artifact](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/50739388732/artifacts/17412131230) was uploaded; exact coverage remains unverified. These are task-intake measurements, not end-to-end routing or release readiness.
+
 ## Architecture
 
 ```mermaid
