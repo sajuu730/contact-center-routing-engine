@@ -131,6 +131,10 @@ These are task-intake measurements, not end-to-end routing results. Coverage rem
 
 [CI run #26](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/50739388732), commit `70974c2`, passed six tests with zero failures, errors or skips. k6 recorded 72,226 HTTP requests, 2,407.24 requests/s, mean latency 4.02 ms, p95 10.21 ms and zero HTTP failures. Published GHCR image digest: `sha256:ac06cde6888780f6de2b2d355b1769c1c22ed9dc0d435de10d2e5e4fd85e500d`. The [coverage artifact](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/50739388732/artifacts/17412131230) was uploaded; exact coverage remains unverified. These are task-intake measurements, not end-to-end routing or release readiness.
 
+## CI verification (run #27, 2026-12-21 UTC)
+
+[CI run #27](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/50874832003), commit `d164ca5`, passed six tests with zero failures, errors or skips. The verify job logged 95,502 HTTP requests, 3,183.27 requests/s, mean latency 3.04 ms, p95 7.43 ms and zero HTTP failures. JaCoCo instruction coverage was 369/713 (51.75%), branch coverage 23/48 (47.92%) and line coverage 33/63 (52.38%). [Coverage artifact](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/50874832003/artifacts/17469422348). Published image digest: `sha256:aafe73f4c1540fbc43fe7b6e105e874e5a7351c8080da8ae5eb746ad325aa976`. Coverage is below the 85% target; this is intake-only performance, not release readiness.
+
 ## Architecture
 
 ```mermaid
