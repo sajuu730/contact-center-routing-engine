@@ -33,7 +33,7 @@ public class RoutingService {
  if(agents.isEmpty())return false;
  Object agent=agents.getFirst().get("id"),id=task.get("id");
  db.update("UPDATE agents SET status='BUSY' WHERE id=?",agent);
- db.update("UPDATE tasks SET state='ASSIGNED',agent_id=?,assigned_at=now(),breached=breached OR deadline<now(),attempts=attempts+1 WHERE id=?",agent,id);
+ db.update("UPDATE tasks SET state='ASSIGNED',agent_id=?,assigned_at=now(),breached=breached OR deadline<clock_timestamp(),attempts=attempts+1 WHERE id=?",agent,id);
  event(id,"ASSIGNED");return true;
  }
  @Transactional public void finish(UUID id,boolean answered){
@@ -41,12 +41,12 @@ public class RoutingService {
  if(rows.isEmpty())return;
  var t=rows.getFirst(); boolean dead=!answered&&((Number)t.get("attempts")).intValue()>=3;
  String state=answered?"COMPLETED":dead?"DEAD_LETTER":"WAITING";
- db.update("UPDATE tasks SET state=?,agent_id=NULL,breached=breached OR (NOT ? AND deadline<now()),ready_at=now()+interval '5 seconds' WHERE id=?",state,answered,id);
+ db.update("UPDATE tasks SET state=?,agent_id=NULL,breached=breached OR (NOT ? AND deadline<clock_timestamp()),ready_at=now()+interval '5 seconds' WHERE id=?",state,answered,id);
  db.update("UPDATE agents SET status='AVAILABLE',idle_since=now() WHERE id=?",t.get("agent_id"));
  event(id,state);
  }
  @Transactional public void expire(){
- db.update("UPDATE tasks SET breached=true WHERE state='WAITING' AND deadline<now() AND NOT breached");
+ db.update("UPDATE tasks SET breached=true WHERE state='WAITING' AND deadline<clock_timestamp() AND NOT breached");
  }
  public List<UUID> timedOut(){return db.query("SELECT id FROM tasks WHERE state='ASSIGNED' AND assigned_at<now()-interval '30 seconds'",(r,n)->r.getObject(1,UUID.class));}
  public Map<String,Object> task(UUID id){var r=db.queryForList("SELECT * FROM tasks WHERE id=?",id);if(r.isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND);return r.getFirst();}
