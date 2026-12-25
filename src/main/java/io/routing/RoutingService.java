@@ -41,7 +41,7 @@ public class RoutingService {
  if(rows.isEmpty())return;
  var t=rows.getFirst(); boolean dead=!answered&&((Number)t.get("attempts")).intValue()>=3;
  String state=answered?"COMPLETED":dead?"DEAD_LETTER":"WAITING";
- db.update("UPDATE tasks SET state=?,agent_id=NULL,breached=breached OR (NOT ? AND deadline<clock_timestamp()),ready_at=now()+interval '5 seconds' WHERE id=?",state,answered,id);
+ db.update("UPDATE tasks SET state=?,agent_id=NULL,breached=breached OR deadline<clock_timestamp(),ready_at=now()+interval '5 seconds' WHERE id=?",state,id);
  db.update("UPDATE agents SET status='AVAILABLE',idle_since=now() WHERE id=?",t.get("agent_id"));
  event(id,state);
  }
