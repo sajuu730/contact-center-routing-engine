@@ -18,7 +18,7 @@ public class Workers {
  try{for(int i=0;i<100&&service.route();i++){}}
  finally{redis.execute(new DefaultRedisScript<Long>("if redis.call('get',KEYS[1]) == ARGV[1] then return redis.call('del',KEYS[1]) else return 0 end",Long.class),List.of("routing:lock"),token);}
  }
- @Scheduled(fixedDelay=1000) public void monitor(){service.expire();for(UUID id:service.timedOut())service.finish(id,((Number)service.task(id).get("attempts")).intValue(),false);}
+ @Scheduled(fixedDelay=1000) public void monitor(){service.expire();for(var t:db.queryForList("SELECT id,attempts FROM tasks WHERE state='ASSIGNED' AND assigned_at<now()-interval '30 seconds'"))service.finish((UUID)t.get("id"),((Number)t.get("attempts")).intValue(),false);}
  @Scheduled(fixedDelay=1000) public void publish() throws Exception {
  for(var e:db.queryForList("SELECT * FROM outbox WHERE NOT published ORDER BY id LIMIT 100")){
  String type=e.get("event_type").toString();
