@@ -45,7 +45,7 @@ class RoutingTest {
  assertEquals(1,db.queryForObject("SELECT count(*) FROM outbox WHERE event_type='ASSIGNED'",Integer.class));
  assertEquals(2,db.queryForObject("SELECT count(*) FROM tasks WHERE state='WAITING'",Integer.class));
  }
- @Test void retriesAndIdempotency(){UUID agent=UUID.randomUUID();service.agent(agent,"sales","AVAILABLE");var t=service.create("key","CALL","sales",1,60);assertEquals(t.get("id"),service.create("key","CALL","sales",1,60).get("id"));UUID id=(UUID)t.get("id");for(int i=0;i<3;i++){db.update("UPDATE tasks SET ready_at=now() WHERE id=?",id);assertEquals(Boolean.TRUE,tx.execute(s->service.route()));db.update("UPDATE tasks SET assigned_at=now()-interval '31 seconds' WHERE id=?",id);tx.executeWithoutResult(s->service.finish(id,false));}assertEquals("DEAD_LETTER",service.task(id).get("state"));}
+ @Test void retriesAndIdempotency(){UUID agent=UUID.randomUUID();service.agent(agent,"sales","AVAILABLE");var t=service.create("key","CALL","sales",1,60);assertEquals(t.get("id"),service.create("key","CALL","sales",1,60).get("id"));UUID id=(UUID)t.get("id");for(int i=0;i<3;i++){db.update("UPDATE tasks SET ready_at=now() WHERE id=?",id);assertEquals(Boolean.TRUE,tx.execute(s->service.route()));db.update("UPDATE tasks SET assigned_at=now()-interval '31 seconds' WHERE id=?",id);tx.executeWithoutResult(s->service.finish(id,((Number)service.task(id).get("attempts")).intValue(),false));}assertEquals("DEAD_LETTER",service.task(id).get("state"));}
  @Test void delayedTimeoutDoesNotReleaseFreshAssignment(){
  UUID agent=UUID.randomUUID();service.agent(agent,"sales","AVAILABLE");
  UUID id=(UUID)service.create("timeout","CALL","sales",1,60).get("id");
@@ -59,6 +59,10 @@ class RoutingTest {
  assertEquals("ASSIGNED",service.task(id).get("state"));
  assertEquals("BUSY",db.queryForObject("SELECT status FROM agents WHERE id=?",String.class,agent));
  assertEquals(2,((Number)service.task(id).get("attempts")).intValue());
+ tx.executeWithoutResult(s->service.finish(id,1,true));
+ assertEquals("ASSIGNED",service.task(id).get("state"));
+ tx.executeWithoutResult(s->service.finish(id,2,true));
+ assertEquals("COMPLETED",service.task(id).get("state"));
  }
 
  @Test void timeoutPreservesSlaBreach(){
