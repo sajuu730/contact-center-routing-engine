@@ -94,4 +94,21 @@ class RoutingTest {
   assertEquals(409,error.getStatusCode().value());
   assertEquals(1,db.queryForObject("SELECT count(*) FROM tasks WHERE idem='conflict'",Integer.class));
  }
+
+ @Test void concurrentConflictingIdempotencyRequestsCommitOnlyOnePayload() throws Exception {
+  try(var pool=Executors.newVirtualThreadPerTaskExecutor()){
+   var gate=new CountDownLatch(1);
+   var jobs=new ArrayList<Future<Integer>>();
+   for(int priority:new int[]{10,20}){
+    jobs.add(pool.submit(()->{gate.await();try{tx.executeWithoutResult(s->service.create("concurrent","CHAT","sales",priority,60));return 201;}catch(org.springframework.web.server.ResponseStatusException e){return e.getStatusCode().value();}}));
+   }
+   gate.countDown();
+   var results=new ArrayList<Integer>();
+   for(var job:jobs)results.add(job.get(20,TimeUnit.SECONDS));
+   Collections.sort(results);
+   assertEquals(List.of(201,409),results);
+  }
+  assertEquals(1,db.queryForObject("SELECT count(*) FROM tasks WHERE idem='concurrent'",Integer.class));
+ }
+
 }
