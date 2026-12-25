@@ -12,5 +12,5 @@ public class Api {
  @PostMapping("/tasks") public Map<String,Object> create(@RequestHeader("Idempotency-Key") @NotBlank String key,@Valid @RequestBody Task task){return service.create(key,task.channel(),task.skill(),task.priority(),task.slaSeconds());}
  @GetMapping("/tasks/{id}") public Map<String,Object> get(@PathVariable UUID id){return service.task(id);}
  @PutMapping("/agents/{id}") public void agent(@PathVariable UUID id,@Valid @RequestBody Agent agent){service.agent(id,agent.skill(),agent.status());}
- @PostMapping("/tasks/{id}/complete") public void complete(@PathVariable UUID id){service.finish(id,true);}
+ @PostMapping("/tasks/{id}/complete") public void complete(@PathVariable UUID id,@RequestHeader("Assignment-Attempt") @Min(1) int attempt){service.finish(id,attempt,true);}
 }
