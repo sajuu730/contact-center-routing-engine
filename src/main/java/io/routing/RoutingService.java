@@ -36,8 +36,8 @@ public class RoutingService {
  db.update("UPDATE tasks SET state='ASSIGNED',agent_id=?,assigned_at=now(),breached=breached OR deadline<clock_timestamp(),attempts=attempts+1 WHERE id=?",agent,id);
  event(id,"ASSIGNED");return true;
  }
- @Transactional public void finish(UUID id,boolean answered){
- var rows=db.queryForList("SELECT * FROM tasks WHERE id=? AND state='ASSIGNED' AND (? OR assigned_at<now()-interval '30 seconds') FOR UPDATE",id,answered);
+ @Transactional public void finish(UUID id,int attempt,boolean answered){
+ var rows=db.queryForList("SELECT * FROM tasks WHERE id=? AND state='ASSIGNED' AND attempts=? AND (? OR assigned_at<now()-interval '30 seconds') FOR UPDATE",id,attempt,answered);
  if(rows.isEmpty())return;
  var t=rows.getFirst(); boolean dead=!answered&&((Number)t.get("attempts")).intValue()>=3;
  String state=answered?"COMPLETED":dead?"DEAD_LETTER":"WAITING";
