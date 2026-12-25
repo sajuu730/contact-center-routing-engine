@@ -32,6 +32,21 @@ It demonstrates transactional task assignment, skill matching, priority-aware sc
 | Security | Optional HS256 bearer-token verification; local demo mode |
 | Delivery | Maven, Testcontainers, JaCoCo, Docker Compose, GitHub Actions, GHCR |
 
+## CI verification (run #29, 2026-12-23)
+
+[CI run #29](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/51468117186), commit [1718ee6](https://github.com/sajuu730/contact-center-routing-engine/commit/1718ee6c8b9ec9f2bcfbd0682a28aa735e24da35), completed successfully. The verify job log recorded:
+
+| Metric | Observed |
+| --- | ---: |
+| HTTP requests | 65,561 |
+| Task-intake throughput | 2,185.07 requests/s |
+| Mean HTTP latency | 4.44 ms |
+| P95 HTTP latency | 9.60 ms |
+| HTTP failure rate | 0 / 65,561 (0.00%) |
+| Coverage | Not independently verified |
+
+Both k6 thresholds passed. GHCR image publication succeeded with digest `sha256:e74177ad2119b7e3cc45bec9b67d5937f8dc5c6e8f2b66ce20647fa6309ef36a`. These are intake-only results, not end-to-end routing performance or release readiness. The 85% coverage target remains unverified.
+
 ## Verified benchmark
 
 The following results were captured from [CI run #9](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/48712952169) on 2026-12-11, commit [9cae955](https://github.com/sajuu730/contact-center-routing-engine/commit/9cae9555fea9e147f15e0545cbcadac762743d8b).
