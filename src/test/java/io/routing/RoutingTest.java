@@ -65,6 +65,19 @@ class RoutingTest {
  assertEquals("COMPLETED",service.task(id).get("state"));
  }
 
+ @Test void monitorUsesAttemptCapturedByTimeoutQuery(){
+  var workerDb=org.mockito.Mockito.mock(JdbcTemplate.class);
+  var metrics=new io.micrometer.core.instrument.simple.SimpleMeterRegistry();
+  UUID id=UUID.randomUUID();
+  org.mockito.Mockito.when(workerDb.queryForList(org.mockito.ArgumentMatchers.anyString())).thenReturn(List.of(Map.of("id",id,"attempts",1)));
+  var workers=new Workers(service,workerDb,null,null,metrics);
+  org.mockito.Mockito.doNothing().when(org.mockito.Mockito.mock(RoutingService.class)).expire();
+  var mockService=org.mockito.Mockito.mock(RoutingService.class);
+  workers=new Workers(mockService,workerDb,null,null,new io.micrometer.core.instrument.simple.SimpleMeterRegistry());
+  workers.monitor();
+  org.mockito.Mockito.verify(mockService).finish(id,1,false);
+  org.mockito.Mockito.verify(mockService,org.mockito.Mockito.never()).task(id);
+ }
  @Test void timeoutPreservesSlaBreach(){
   for(boolean expired:new boolean[]{true,false}){
    UUID agent=UUID.randomUUID();service.agent(agent,"sla","AVAILABLE");
