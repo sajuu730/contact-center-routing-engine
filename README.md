@@ -368,3 +368,7 @@ See [architecture decision](docs/adr-001.md), [runbook](docs/runbook.md), [Twili
 ### CI run #40 — concurrent idempotency regression
 
 [Run #40](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/51867285785), commit `1df85e46bf91270741d97c238c6e66f43fcbbcce`: 8 tests passed, no failures/errors/skips. k6 task intake: 51,034 requests, 1,700.97 req/s, mean 5.73 ms, p95 11.99 ms, 0.00% HTTP failures. GHCR digest `sha256:34e53f1587c9d1ad014722a56ce04ce909c0be66ce111f3b22f9a93cc885a2e7`. [JaCoCo artifact](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/51867285785/artifacts/17880521239) was uploaded; exact coverage was not independently extracted. This measures intake only, not routing completion or release readiness.
+
+### Verified CI run #41 (2026-12-26)
+
+[Workflow logs](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/51880177671) for commit `3d47da214b5aedcc5846e5fabe8d89845d4b8fcb`: 8 tests passed, zero failures, errors or skips. JaCoCo instruction 423/723 (58.51%), branch 27/48 (56.25%), line 35/63 (55.56%). k6 task intake: 104,277 requests, 3,475.67 req/s, mean 2.78 ms, p95 6.22 ms, zero HTTP failures. Published image digest `sha256:42d1b0cf0cf90ecb8d2a27a5dbd182a93899a0bd3da62623d60e140797772939`. These are intake-only results; coverage remains below 85% and end-to-end routing is unverified.
