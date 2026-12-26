@@ -46,7 +46,7 @@ public class RoutingService {
  event(id,state);
  }
  @Transactional public void expire(){
- db.update("UPDATE tasks SET breached=true WHERE state='WAITING' AND deadline<clock_timestamp() AND NOT breached");
+ db.update("UPDATE tasks SET breached=true WHERE state IN ('WAITING','ASSIGNED') AND deadline<clock_timestamp() AND NOT breached");
  }
  public List<UUID> timedOut(){return db.query("SELECT id FROM tasks WHERE state='ASSIGNED' AND assigned_at<now()-interval '30 seconds'",(r,n)->r.getObject(1,UUID.class));}
  public Map<String,Object> task(UUID id){var r=db.queryForList("SELECT * FROM tasks WHERE id=?",id);if(r.isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND);return r.getFirst();}

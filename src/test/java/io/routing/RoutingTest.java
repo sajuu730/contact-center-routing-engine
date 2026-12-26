@@ -111,4 +111,21 @@ class RoutingTest {
   assertEquals(1,db.queryForObject("SELECT count(*) FROM tasks WHERE idem='concurrent'",Integer.class));
  }
 
+ @Test void expireMarksOverdueAssignedAndWaitingButNotCompleted(){
+ UUID agent=UUID.randomUUID();service.agent(agent,"sla","AVAILABLE");
+ UUID assigned=(UUID)service.create("assigned-expired","CHAT","sla",10,60).get("id");
+ assertTrue(tx.execute(s->service.route()));
+ UUID waiting=(UUID)service.create("waiting-expired","CHAT","sla",9,60).get("id");
+ UUID completed=(UUID)service.create("completed-expired","CHAT","sla",8,60).get("id");
+ db.update("UPDATE tasks SET state='COMPLETED' WHERE id=?",completed);
+ db.update("UPDATE tasks SET deadline=now()-interval '1 second' WHERE id IN (?,?,?)",assigned,waiting,completed);
+ tx.executeWithoutResult(s->service.expire());
+ assertEquals(true,service.task(assigned).get("breached"));
+ assertEquals(true,service.task(waiting).get("breached"));
+ assertEquals(false,service.task(completed).get("breached"));
+ tx.executeWithoutResult(s->service.finish(assigned,1,true));
+ assertEquals(true,service.task(assigned).get("breached"));
+ tx.executeWithoutResult(s->service.expire());
+ assertEquals(true,service.task(assigned).get("breached"));
+ }
 }
