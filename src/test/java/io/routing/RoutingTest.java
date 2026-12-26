@@ -114,7 +114,7 @@ class RoutingTest {
  @Test void expireMarksOverdueAssignedAndWaitingButNotCompleted(){
  UUID agent=UUID.randomUUID();service.agent(agent,"sla","AVAILABLE");
  UUID assigned=(UUID)service.create("assigned-expired","CHAT","sla",10,60).get("id");
- assertTrue(tx.execute(s->service.route()));
+ assertEquals(Boolean.TRUE,tx.execute(s->service.route()));
  UUID waiting=(UUID)service.create("waiting-expired","CHAT","sla",9,60).get("id");
  UUID completed=(UUID)service.create("completed-expired","CHAT","sla",8,60).get("id");
  db.update("UPDATE tasks SET state='COMPLETED' WHERE id=?",completed);
