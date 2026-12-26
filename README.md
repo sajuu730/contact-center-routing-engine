@@ -364,3 +364,7 @@ Dockerfile                    Multi-stage Java image
 See [architecture decision](docs/adr-001.md), [runbook](docs/runbook.md), [Twilio integration guide](docs/twilio.md), [changelog](CHANGELOG.md) and [contributing](CONTRIBUTING.md).
 
 **How to verify:** For a focused SLA regression, use an isolated assigned task with a past assignment timestamp and deadline, run the timeout transition, then assert both `WAITING` and `breached=true`. Repeat with an unexpired deadline and assert `breached=false`. A passing general CI suite is not proof that these assertions ran.
+
+### CI run #40 — concurrent idempotency regression
+
+[Run #40](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/51867285785), commit `1df85e46bf91270741d97c238c6e66f43fcbbcce`: 8 tests passed, no failures/errors/skips. k6 task intake: 51,034 requests, 1,700.97 req/s, mean 5.73 ms, p95 11.99 ms, 0.00% HTTP failures. GHCR digest `sha256:34e53f1587c9d1ad014722a56ce04ce909c0be66ce111f3b22f9a93cc885a2e7`. [JaCoCo artifact](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/51867285785/artifacts/17880521239) was uploaded; exact coverage was not independently extracted. This measures intake only, not routing completion or release readiness.
