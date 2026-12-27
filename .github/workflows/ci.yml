@@ -13,23 +13,52 @@ jobs:
           distribution: temurin
           java-version: '21'
           cache: maven
-      - run: mvn -B verify
+      - name: Run tests and verify
+        run: mvn -B verify
+      - name: Require executed tests and publish test totals
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import glob, os, xml.etree.ElementTree as ET
+          reports = glob.glob('target/surefire-reports/TEST-*.xml') + glob.glob('target/failsafe-reports/TEST-*.xml')
+          if not reports:
+              raise SystemExit('No test reports found')
+          totals = {k: 0 for k in ('tests', 'failures', 'errors', 'skipped')}
+          for report in reports:
+              root = ET.parse(report).getroot()
+              for k in totals:
+                  totals[k] += int(root.get(k, 0))
+          print(totals)
+          if not totals['tests'] or totals['failures'] or totals['errors'] or totals['skipped']:
+              raise SystemExit('Test totals do not satisfy release verification')
+          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+              summary.write('### Test totals\n\n')
+              summary.write('| Metric | Count |\n|---|---:|\n')
+              for k, v in totals.items():
+                  summary.write(f'| {k} | {v} |\n')
+          PY
       - name: Report measured JaCoCo coverage
         run: |
           python3 - <<'PY'
           import xml.etree.ElementTree as ET
           root = ET.parse("target/site/jacoco/jacoco.xml").getroot()
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
+              summary.write("### JaCoCo coverage (not an 85% release gate)\\n\\n| Metric | Coverage |\\n|---|---:|\\n")
           for counter in root.findall("counter"):
               covered = int(counter.attrib["covered"])
               missed = int(counter.attrib["missed"])
               total = covered + missed
               if total:
-                  print(f'{counter.attrib["type"]}: {covered}/{total} ({100 * covered / total:.2f}%)')
+                  line = f'{counter.attrib["type"]}: {covered}/{total} ({100 * covered / total:.2f}%)'
+                  print(line)
+                  with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
+                      summary.write(f'| {counter.attrib["type"]} | {covered}/{total} ({100 * covered / total:.2f}%) |\\n')
           PY
       - uses: actions/upload-artifact@v4
         with:
           name: coverage
           path: target/site/jacoco
+          if-no-files-found: error
       - name: Build runtime image from verified JAR
         run: |
           docker build -t routing-engine-ci:verified -f - . <<'DOCKERFILE'
