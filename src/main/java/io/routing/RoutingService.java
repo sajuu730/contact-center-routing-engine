@@ -11,10 +11,9 @@ public class RoutingService {
  public RoutingService(JdbcTemplate db){this.db=db;}
  @Transactional public Map<String,Object> create(String key,String channel,String skill,int priority,int sla){
  UUID id=UUID.randomUUID();
- db.update("INSERT INTO tasks(id,idem,channel,skill,priority,deadline) VALUES (?,?,?,?,?,now()+?*interval '1 second') ON CONFLICT(idem) DO NOTHING",id,key,channel,skill,priority,sla);
- var task=db.queryForMap("SELECT *, extract(epoch from deadline-created)::int AS original_sla FROM tasks WHERE idem=?",key);
- if(!channel.equals(task.get("channel"))||!skill.equals(task.get("skill"))||priority!=((Number)task.get("priority")).intValue()||sla!=((Number)task.get("original_sla")).intValue())throw new ResponseStatusException(HttpStatus.CONFLICT,"Idempotency key reused with different payload");
- task.remove("original_sla");
+ db.update("INSERT INTO tasks(id,idem,channel,skill,priority,sla_seconds,deadline) VALUES (?,?,?,?,?,?,now()+?*interval '1 second') ON CONFLICT(idem) DO NOTHING",id,key,channel,skill,priority,sla,sla);
+ var task=db.queryForMap("SELECT * FROM tasks WHERE idem=?",key);
+ if(!channel.equals(task.get("channel"))||!skill.equals(task.get("skill"))||priority!=((Number)task.get("priority")).intValue()||sla!=((Number)task.get("sla_seconds")).intValue())throw new ResponseStatusException(HttpStatus.CONFLICT,"Idempotency key reused with different payload");
  return task;
  }
  @Transactional public void agent(UUID id,String skill,String status){

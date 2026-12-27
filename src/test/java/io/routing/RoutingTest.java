@@ -89,7 +89,10 @@ class RoutingTest {
   }
  }
  @Test void conflictingIdempotencyPayloadIsRejected(){
-  service.create("conflict","CHAT","sales",50,60);
+  UUID id=(UUID)service.create("conflict","CHAT","sales",50,60).get("id");
+  db.update("UPDATE tasks SET deadline=deadline+interval '1 day' WHERE id=?",id);
+  assertEquals(id,service.create("conflict","CHAT","sales",50,60).get("id"));
+  assertThrows(org.springframework.web.server.ResponseStatusException.class,()->service.create("conflict","CHAT","sales",50,61));
   var error=assertThrows(org.springframework.web.server.ResponseStatusException.class,()->service.create("conflict","CHAT","sales",51,60));
   assertEquals(409,error.getStatusCode().value());
   assertEquals(1,db.queryForObject("SELECT count(*) FROM tasks WHERE idem='conflict'",Integer.class));
