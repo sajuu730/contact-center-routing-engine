@@ -40,10 +40,10 @@ jobs:
       - name: Report measured JaCoCo coverage
         run: |
           python3 - <<'PY'
-          import xml.etree.ElementTree as ET
+          import os, xml.etree.ElementTree as ET
           root = ET.parse("target/site/jacoco/jacoco.xml").getroot()
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
-              summary.write("### JaCoCo coverage (not an 85% release gate)\\n\\n| Metric | Coverage |\\n|---|---:|\\n")
+              summary.write("### JaCoCo coverage (not an 85% release gate)\n\n| Metric | Coverage |\n|---|---:|\n")
           for counter in root.findall("counter"):
               covered = int(counter.attrib["covered"])
               missed = int(counter.attrib["missed"])
@@ -52,7 +52,7 @@ jobs:
                   line = f'{counter.attrib["type"]}: {covered}/{total} ({100 * covered / total:.2f}%)'
                   print(line)
                   with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
-                      summary.write(f'| {counter.attrib["type"]} | {covered}/{total} ({100 * covered / total:.2f}%) |\\n')
+                      summary.write(f'| {counter.attrib["type"]} | {covered}/{total} ({100 * covered / total:.2f}%) |\n')
           PY
       - uses: actions/upload-artifact@v4
         with:
