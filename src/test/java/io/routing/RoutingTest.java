@@ -59,7 +59,7 @@ class RoutingTest {
  assertEquals("ASSIGNED",service.task(id).get("state"));
  assertEquals("BUSY",db.queryForObject("SELECT status FROM agents WHERE id=?",String.class,agent));
  assertEquals(2,((Number)service.task(id).get("attempts")).intValue());
- var conflict=assertThrows(org.springframework.web.server.ResponseStatusException.class,()->tx.execute(s->new Api(service).complete(id,1)));
+ var conflict=assertThrows(org.springframework.web.server.ResponseStatusException.class,()->tx.executeWithoutResult(s->new Api(service).complete(id,1)));
  assertEquals(org.springframework.http.HttpStatus.CONFLICT,conflict.getStatusCode());
  assertEquals("ASSIGNED",service.task(id).get("state"));
  tx.executeWithoutResult(s->service.finish(id,2,true));
