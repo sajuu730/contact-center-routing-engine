@@ -382,3 +382,7 @@ See [architecture decision](docs/adr-001.md), [runbook](docs/runbook.md), [Twili
 ### Verified CI run #52 (2026-12-27)
 
 [Workflow logs](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/52163535543) for commit `1d1a7d872e67c3d94ed7c1ffef43e2e2aedf0cdc`: 9 tests passed, zero failures, errors or skips. JaCoCo instruction 452/734 (61.58%), branch 29/50 (58.00%), line 37/61 (60.66%). k6 task intake: 89,433 requests, 2,980.61 req/s, mean 3.24 ms, p95 7.58 ms, zero HTTP failures. Published image digest `sha256:93a290e4e5f8f04276a33ae02aefcb34d9c50d49f641fbd85061fc4deaf51195`. These are intake-only results; coverage remains below 85% and end-to-end routing is unverified.
+
+### Verified CI run #53 (2026-12-27)
+
+[Workflow logs](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/52170183711) for commit `7ac9051215d7720afb0c5e1af6de8e90f2f033be`: 9 tests passed, zero failures, errors or skips. k6 task intake: 80,370 requests, 2,678.41 req/s, mean 3.62 ms, p95 8.65 ms, zero HTTP failures. Published image digest `sha256:3d5005888288881c0e6ed08a131c59d09b2abcbe68cdc808e16d9ca247c195c4`. Coverage artifact uploaded (ID 18000018518); percentages not independently extracted. Intake only, not assignment throughput.
