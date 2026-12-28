@@ -132,4 +132,13 @@ class RoutingTest {
  tx.executeWithoutResult(s->service.expire());
  assertEquals(true,service.task(assigned).get("breached"));
  }
+ @Test void outboxPublisherSkipsWhenAnotherReplicaOwnsLock(){
+ var workerDb=org.mockito.Mockito.mock(JdbcTemplate.class);
+ org.mockito.Mockito.when(workerDb.queryForObject(org.mockito.ArgumentMatchers.anyString(),org.mockito.ArgumentMatchers.eq(Boolean.class))).thenReturn(false);
+ var kafka=org.mockito.Mockito.mock(org.springframework.kafka.core.KafkaTemplate.class);
+ var workers=new Workers(service,workerDb,kafka,null,new io.micrometer.core.instrument.simple.SimpleMeterRegistry());
+ workers.publish();
+ org.mockito.Mockito.verify(workerDb,org.mockito.Mockito.never()).queryForList(org.mockito.ArgumentMatchers.anyString());
+ org.mockito.Mockito.verifyNoInteractions(kafka);
+ }
 }
