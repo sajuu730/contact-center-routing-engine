@@ -2,6 +2,7 @@ package io.routing;
 import java.util.*;
 import java.util.concurrent.TimeUnit;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.kafka.core.KafkaTemplate;
@@ -19,11 +20,20 @@ public class Workers {
  finally{redis.execute(new DefaultRedisScript<Long>("if redis.call('get',KEYS[1]) == ARGV[1] then return redis.call('del',KEYS[1]) else return 0 end",Long.class),List.of("routing:lock"),token);}
  }
  @Scheduled(fixedDelay=1000) public void monitor(){service.expire();for(var t:db.queryForList("SELECT id,attempts FROM tasks WHERE state='ASSIGNED' AND assigned_at<now()-interval '30 seconds'"))service.finish((UUID)t.get("id"),((Number)t.get("attempts")).intValue(),false);}
- @Scheduled(fixedDelay=1000) public void publish() throws Exception {
+ // One publisher transaction at a time across replicas. A crash after broker acknowledgement
+ // can still duplicate an event; consumers must deduplicate by the outbox id.
+ @Scheduled(fixedDelay=1000) @Transactional public void publish() {
+ if(!Boolean.TRUE.equals(db.queryForObject("SELECT pg_try_advisory_xact_lock(74201931)",Boolean.class)))return;
  for(var e:db.queryForList("SELECT * FROM outbox WHERE NOT published ORDER BY id LIMIT 100")){
  String type=e.get("event_type").toString();
+ try{
  kafka.send(type.equals("DEAD_LETTER")?"routing.dead-letter":"routing.events",e.get("task_id").toString(),e.get("id")+":"+type).get(5,TimeUnit.SECONDS);
  db.update("UPDATE outbox SET published=true WHERE id=?",e.get("id"));
+ }catch(InterruptedException interrupted){Thread.currentThread().interrupt();break;}
+ catch(java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException | org.springframework.kafka.KafkaException failure){
+ // Leave this row unpublished; retry on the next poll. Stop to preserve outbox ordering.
+ break;
+ }
  }
  }
 }
