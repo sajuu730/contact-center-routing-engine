@@ -132,6 +132,36 @@ class RoutingTest {
  tx.executeWithoutResult(s->service.expire());
  assertEquals(true,service.task(assigned).get("breached"));
  }
+ @Test void slaExpiryWaitsForCompletionAndDoesNotMarkTerminalTask() throws Exception {
+  UUID agent=UUID.randomUUID();service.agent(agent,"race","AVAILABLE");
+  UUID id=(UUID)service.create("sla-race","CHAT","race",50,60).get("id");
+  assertTrue(tx.execute(s->service.route()));
+  db.update("UPDATE tasks SET deadline=clock_timestamp()-interval '1 second' WHERE id=?",id);
+  var completed=new CountDownLatch(1);
+  var release=new CountDownLatch(1);
+  var expiryStarted=new CountDownLatch(1);
+  try(var pool=Executors.newVirtualThreadPerTaskExecutor()){
+   var completion=pool.submit(()->tx.executeWithoutResult(s->{
+    assertTrue(service.finish(id,1,true));
+    completed.countDown();
+    try{if(!release.await(10,TimeUnit.SECONDS))throw new IllegalStateException("timeout");}
+    catch(InterruptedException e){Thread.currentThread().interrupt();throw new RuntimeException(e);}
+   }));
+   assertTrue(completed.await(10,TimeUnit.SECONDS));
+   var expiry=pool.submit(()->{expiryStarted.countDown();tx.executeWithoutResult(s->service.expire());});
+   try{
+    assertTrue(expiryStarted.await(10,TimeUnit.SECONDS));
+    assertEquals("ASSIGNED",service.task(id).get("state"));
+   } finally {release.countDown();}
+   completion.get(10,TimeUnit.SECONDS);
+   expiry.get(10,TimeUnit.SECONDS);
+  }
+  assertEquals("COMPLETED",service.task(id).get("state"));
+  assertEquals(true,service.task(id).get("breached"));
+  assertEquals(1,db.queryForObject("SELECT count(*) FROM outbox WHERE event_type='COMPLETED'",Integer.class));
+  tx.executeWithoutResult(s->service.expire());
+  assertEquals(1,db.queryForObject("SELECT count(*) FROM outbox WHERE event_type='COMPLETED'",Integer.class));
+ }
  @Test void outboxPublisherSkipsWhenAnotherReplicaOwnsLock(){
  var workerDb=org.mockito.Mockito.mock(JdbcTemplate.class);
  org.mockito.Mockito.when(workerDb.queryForObject(org.mockito.ArgumentMatchers.anyString(),org.mockito.ArgumentMatchers.eq(Boolean.class))).thenReturn(false);
