@@ -135,7 +135,7 @@ class RoutingTest {
  @Test void slaExpiryWaitsForCompletionAndDoesNotMarkTerminalTask() throws Exception {
   UUID agent=UUID.randomUUID();service.agent(agent,"race","AVAILABLE");
   UUID id=(UUID)service.create("sla-race","CHAT","race",50,60).get("id");
-  assertTrue(tx.execute(s->service.route()));
+  assertEquals(Boolean.TRUE, tx.execute(s->service.route()));
   db.update("UPDATE tasks SET deadline=clock_timestamp()-interval '1 second' WHERE id=?",id);
   var completed=new CountDownLatch(1);
   var release=new CountDownLatch(1);
