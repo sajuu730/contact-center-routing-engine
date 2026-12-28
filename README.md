@@ -53,6 +53,24 @@ These are intake-only measurements, not end-to-end assignment throughput or rele
 
 Both k6 thresholds passed. GHCR image publication succeeded with digest `sha256:e74177ad2119b7e3cc45bec9b67d5937f8dc5c6e8f2b66ce20647fa6309ef36a`. These are intake-only results, not end-to-end routing performance or release readiness. The 85% coverage target remains unverified.
 
+## Latest independently checked CI (2026-12-28 UTC)
+
+[CI run #60](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/52321141702), [commit 1d3e6aac](https://github.com/sajuu730/contact-center-routing-engine/commit/1d3e6aac02abaca1b22e997b7f4f3d5eb53c454e). The verify job completed successfully.
+
+| Metric | Observed |
+| --- | ---: |
+| Tests | 11 passed, 0 failed, 0 skipped |
+| JaCoCo instruction coverage | 461/750 (61.47%) |
+| JaCoCo branch coverage | 30/52 (57.69%) |
+| JaCoCo line coverage | 38/66 (57.58%) |
+| HTTP requests | 58,032 |
+| Intake throughput | 1,934.17 requests/s |
+| Mean HTTP latency | 5.02 ms |
+| P95 HTTP latency | 11.79 ms |
+| HTTP failures | 0 / 58,032 (0.00%) |
+
+Coverage [artifact](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/52321141702/artifacts/18061780283) uploaded. Published GHCR image digest: `sha256:3979a96a4782237354a88a7f27a97ea259a381574fef251ff766f73a1f04cae1`. These are task-intake measurements, not completed assignments. The 85% coverage target is not enforced by this run and remains unmet; release readiness is not established.
+
 ## Verified benchmark
 
 The following results were captured from [CI run #9](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/48712952169) on 2026-12-11, commit [9cae955](https://github.com/sajuu730/contact-center-routing-engine/commit/9cae9555fea9e147f15e0545cbcadac762743d8b).
