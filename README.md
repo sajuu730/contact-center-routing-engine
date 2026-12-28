@@ -386,3 +386,9 @@ See [architecture decision](docs/adr-001.md), [runbook](docs/runbook.md), [Twili
 ### Verified CI run #53 (2026-12-27)
 
 [Workflow logs](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/52170183711) for commit `7ac9051215d7720afb0c5e1af6de8e90f2f033be`: 9 tests passed, zero failures, errors or skips. k6 task intake: 80,370 requests, 2,678.41 req/s, mean 3.62 ms, p95 8.65 ms, zero HTTP failures. Published image digest `sha256:3d5005888288881c0e6ed08a131c59d09b2abcbe68cdc808e16d9ca247c195c4`. Coverage artifact uploaded (ID 18000018518); percentages not independently extracted. Intake only, not assignment throughput.
+
+## CI run #56 — outbox serialization regression (2026-12-28)
+
+[Run #56](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/52235825784) on [6fcecc36](https://github.com/sajuu730/contact-center-routing-engine/commit/6fcecc36e298e3302c85b3a6efe9a97941040610) passed 10 tests (zero failures, errors or skips). JaCoCo: instruction 461/750 (61.47%), branch 30/52 (57.69%), line 38/66 (57.58%). k6 task intake: 45,696 requests, 1,523.04 req/s, mean 6.41 ms, p95 13.90 ms, zero HTTP failures. [Coverage artifact](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/52235825784/artifacts/18025138143). GHCR digest `sha256:e5cf9de543a7c59d5745a8c7ba202e540216f12d89a1e1c431520b5f4785d0de`. These measurements predate this documentation update and do not measure assignment throughput. Coverage remains below the 85% target.
+
+The outbox uses a transaction-scoped PostgreSQL advisory lock to serialize competing publishers. This prevents simultaneous polling by cooperating publishers, not duplicate delivery after a crash between Kafka acknowledgement and database commit. Consumers must deduplicate by stable outbox event ID. The lock is held during publication; configure bounded Kafka send timeouts and monitor lock contention and backlog before scaling publishers.
