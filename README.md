@@ -32,6 +32,10 @@ It demonstrates transactional task assignment, skill matching, priority-aware sc
 | Security | Optional HS256 bearer-token verification; local demo mode |
 | Delivery | Maven, Testcontainers, JaCoCo, Docker Compose, GitHub Actions, GHCR |
 
+## CI #61 intake benchmark (not a release verification)
+
+[CI #61](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/52393743648) measured commit [f357ea6](https://github.com/sajuu730/contact-center-routing-engine/commit/f357ea6edbdb0754fb6ddfa6b9efbeb00bc60f59): 46,255 HTTP requests at 1,541.57 requests/s, mean 6.33 ms, p95 14.01 ms, zero HTTP failures. The pushed image digest was `sha256:06b9540c3359de00fecece9de3bd61bd93dcf84d86178c5fffdd9d4632c25c30`. This is task intake only, not completed assignment throughput. It does not establish the 85% coverage release target or concurrency correctness.
+
 ## Latest measured intake verification (CI run #45)
 
 [CI run #45](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/52059518432), commit [0f9671bf](https://github.com/sajuu730/contact-center-routing-engine/commit/0f9671bf4597481d7dd5b99240e7dfa70fafc3bf), reported 9 tests passed, 0 failures, errors or skips. k6 recorded 82,294 HTTP requests, 2,742.47 requests/s, mean latency 3.53 ms, p95 7.53 ms and zero HTTP failures. JaCoCo reported instruction 430/724 (59.39%), branch 28/48 (58.33%) and line 36/62 (58.06%). Published GHCR digest: `sha256:ed6a63dd4df29f6c2c395446c3f9f5aadf475ec74b4682cf5a00391061df8f6c`.
