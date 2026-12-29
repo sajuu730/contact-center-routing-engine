@@ -32,6 +32,10 @@ It demonstrates transactional task assignment, skill matching, priority-aware sc
 | Security | Optional HS256 bearer-token verification; local demo mode |
 | Delivery | Maven, Testcontainers, JaCoCo, Docker Compose, GitHub Actions, GHCR |
 
+## Current release status (CI #64)
+
+[CI #64](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/52459759500) on commit [3b34da4](https://github.com/sajuu730/contact-center-routing-engine/commit/3b34da420d6fedc6237ed244517d3a04b4a6b4e9) failed the enforced 85% instruction coverage gate: 461/750 instructions (61.47%). All 11 tests passed. The [coverage artifact](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/52459759500/artifacts/18117999860) uploaded; image build, publication and k6 did not run after the failure. Historical intake results below do not represent the current commit or completed assignments. Release remains blocked.
+
 ## CI #61 intake benchmark (not a release verification)
 
 [CI #61](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/52393743648) measured commit [f357ea6](https://github.com/sajuu730/contact-center-routing-engine/commit/f357ea6edbdb0754fb6ddfa6b9efbeb00bc60f59): 46,255 HTTP requests at 1,541.57 requests/s, mean 6.33 ms, p95 14.01 ms, zero HTTP failures. The pushed image digest was `sha256:06b9540c3359de00fecece9de3bd61bd93dcf84d86178c5fffdd9d4632c25c30`. This is task intake only, not completed assignment throughput. It does not establish the 85% coverage release target or concurrency correctness.
