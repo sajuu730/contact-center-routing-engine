@@ -8,6 +8,8 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -54,7 +56,16 @@ jobs:
                   with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as summary:
                       summary.write(f'| {counter.attrib["type"]} | {covered}/{total} ({100 * covered / total:.2f}%) |\n')
           PY
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          root = ET.parse("target/site/jacoco/jacoco.xml").getroot()
+          c = next(c for c in root.findall("counter") if c.get("type") == "INSTRUCTION")
+          covered, missed = int(c.get("covered")), int(c.get("missed"))
+          if covered + missed == 0 or covered * 100 < 85 * (covered + missed):
+              raise SystemExit("Instruction coverage is below the 85% release gate")
+          PY
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: coverage
           path: target/site/jacoco
@@ -80,10 +91,14 @@ jobs:
       - run: docker run --rm --network host -v "$PWD/load:/scripts:ro" grafana/k6:1.2.3 run -e RUN_ID="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" /scripts/k6.js
       - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
+          mkdir -p "$DOCKER_CONFIG"
           echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker tag routing-engine-ci:verified "ghcr.io/$GITHUB_REPOSITORY:$GITHUB_SHA"
           docker push "ghcr.io/$GITHUB_REPOSITORY:$GITHUB_SHA"
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          DOCKER_CONFIG: ${{ runner.temp }}/docker-auth
       - if: always()
-        run: docker compose down -v
+        run: |
+          docker compose down -v
+          rm -rf "$RUNNER_TEMP/docker-auth"
