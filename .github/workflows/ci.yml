@@ -45,7 +45,7 @@ jobs:
           import os, xml.etree.ElementTree as ET
           root = ET.parse("target/site/jacoco/jacoco.xml").getroot()
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as summary:
-              summary.write("### JaCoCo coverage (not an 85% release gate)\n\n| Metric | Coverage |\n|---|---:|\n")
+              summary.write("### JaCoCo coverage (85% instruction release gate)\n\n| Metric | Coverage |\n|---|---:|\n")
           for counter in root.findall("counter"):
               covered = int(counter.attrib["covered"])
               missed = int(counter.attrib["missed"])
@@ -62,7 +62,7 @@ jobs:
           c = next(c for c in root.findall("counter") if c.get("type") == "INSTRUCTION")
           covered, missed = int(c.get("covered")), int(c.get("missed"))
           if covered + missed == 0 or covered * 100 < 85 * (covered + missed):
-              raise SystemExit("Instruction coverage is below the 85% release gate")
+              raise SystemExit(f"Instruction coverage is {covered}/{covered + missed}; 85% release gate not met")
           PY
       - uses: actions/upload-artifact@v4
         if: always()
