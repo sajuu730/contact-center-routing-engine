@@ -171,4 +171,24 @@ class RoutingTest {
  org.mockito.Mockito.verify(workerDb,org.mockito.Mockito.never()).queryForList(org.mockito.ArgumentMatchers.anyString());
  org.mockito.Mockito.verifyNoInteractions(kafka);
  }
+
+ @Test void unexpiredTimeoutIsNoOpAndDoesNotEmitEvent(){
+  UUID agent=UUID.randomUUID();service.agent(agent,"sales","AVAILABLE");
+  UUID id=(UUID)service.create("fresh-timeout","CHAT","sales",10,60).get("id");
+  assertTrue(tx.execute(s->service.route()));
+  assertFalse(tx.execute(s->service.finish(id,1,false)));
+  assertEquals("ASSIGNED",service.task(id).get("state"));
+  assertEquals("BUSY",db.queryForObject("SELECT status FROM agents WHERE id=?",String.class,agent));
+  assertEquals(1,db.queryForObject("SELECT count(*) FROM outbox WHERE task_id=?",Integer.class,id));
+ }
+ @Test void busyAgentCannotBeExternallyResetOrReskilled(){
+  UUID agent=UUID.randomUUID();service.agent(agent,"sales","AVAILABLE");
+  service.create("busy-agent","CHAT","sales",10,60);
+  assertTrue(tx.execute(s->service.route()));
+  var e=assertThrows(org.springframework.web.server.ResponseStatusException.class,()->service.agent(agent,"support","AVAILABLE"));
+  assertEquals(409,e.getStatusCode().value());
+  assertEquals(1,db.queryForObject("SELECT count(*) FROM agent_skills WHERE agent_id=? AND skill='sales'",Integer.class,agent));
+  assertThrows(org.springframework.web.server.ResponseStatusException.class,()->service.agent(agent,"sales","BUSY"));
+ }
+
 }
