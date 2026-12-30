@@ -3,7 +3,9 @@ import java.util.*;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.validation.annotation.Validated;
 @RestController
+@Validated
 public class Api {
  private final RoutingService service;
  public Api(RoutingService service){this.service=service;}
