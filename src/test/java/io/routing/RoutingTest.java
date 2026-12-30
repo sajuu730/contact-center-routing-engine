@@ -191,4 +191,55 @@ class RoutingTest {
   assertThrows(org.springframework.web.server.ResponseStatusException.class,()->service.agent(agent,"sales","BUSY"));
  }
 
+
+ @Test void noEligibleAgentLeavesTaskWaitingAndEmitsNothing(){
+  UUID id=(UUID)service.create("no-agent","CHAT","support",10,60).get("id");
+  service.agent(UUID.randomUUID(),"sales","AVAILABLE");
+  assertFalse(tx.execute(s->service.route()));
+  assertEquals("WAITING",service.task(id).get("state"));
+  assertEquals(0,db.queryForObject("SELECT count(*) FROM outbox WHERE task_id=?",Integer.class,id));
+ }
+ @Test void offlineAgentIsNotEligibleAndIdleLongestWins(){
+  UUID old=UUID.randomUUID(), fresh=UUID.randomUUID(), offline=UUID.randomUUID();
+  service.agent(old,"support","AVAILABLE");
+  service.agent(fresh,"support","AVAILABLE");
+  service.agent(offline,"support","OFFLINE");
+  db.update("UPDATE agents SET idle_since=now()-interval '1 hour' WHERE id=?",old);
+  UUID first=(UUID)service.create("idle-first","CHAT","support",10,60).get("id");
+  UUID second=(UUID)service.create("idle-second","CHAT","support",9,60).get("id");
+  assertTrue(tx.execute(s->service.route()));
+  assertEquals(old,service.task(first).get("agent_id"));
+  assertTrue(tx.execute(s->service.route()));
+  assertEquals(fresh,service.task(second).get("agent_id"));
+  assertEquals("OFFLINE",db.queryForObject("SELECT status FROM agents WHERE id=?",String.class,offline));
+ }
+ @Test void reskillingReplacesOldSkillsAndSupportsMultipleNewSkills(){
+  UUID agent=UUID.randomUUID();service.agent(agent,"sales","AVAILABLE");
+  service.agent(agent,"support, billing","AVAILABLE");
+  assertEquals(0,db.queryForObject("SELECT count(*) FROM agent_skills WHERE agent_id=? AND skill='sales'",Integer.class,agent));
+  assertEquals(2,db.queryForObject("SELECT count(*) FROM agent_skills WHERE agent_id=?",Integer.class,agent));
+  service.create("old-skill","CHAT","sales",100,60);
+  UUID id=(UUID)service.create("new-skill","CHAT","billing",10,60).get("id");
+  assertTrue(tx.execute(s->service.route()));
+  assertEquals(agent,service.task(id).get("agent_id"));
+ }
+ @Test void staleCompletionCannotReleaseReassignedAgentOrEmitEvent(){
+  UUID agent=UUID.randomUUID();service.agent(agent,"support","AVAILABLE");
+  UUID id=(UUID)service.create("fence","CHAT","support",10,60).get("id");
+  assertTrue(tx.execute(s->service.route()));
+  db.update("UPDATE tasks SET assigned_at=now()-interval '31 seconds' WHERE id=?",id);
+  assertTrue(tx.execute(s->service.finish(id,1,false)));
+  db.update("UPDATE tasks SET ready_at=now() WHERE id=?",id);
+  assertTrue(tx.execute(s->service.route()));
+  int events=db.queryForObject("SELECT count(*) FROM outbox WHERE task_id=?",Integer.class,id);
+  assertFalse(tx.execute(s->service.finish(id,1,true)));
+  assertEquals(events,db.queryForObject("SELECT count(*) FROM outbox WHERE task_id=?",Integer.class,id));
+  assertEquals("BUSY",db.queryForObject("SELECT status FROM agents WHERE id=?",String.class,agent));
+  assertTrue(tx.execute(s->service.finish(id,2,true)));
+  assertEquals("AVAILABLE",db.queryForObject("SELECT status FROM agents WHERE id=?",String.class,agent));
+ }
+ @Test void missingTaskReturns404(){
+  var e=assertThrows(org.springframework.web.server.ResponseStatusException.class,()->service.task(UUID.randomUUID()));
+  assertEquals(404,e.getStatusCode().value());
+ }
 }
