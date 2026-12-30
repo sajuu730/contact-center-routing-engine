@@ -1,6 +1,8 @@
 package io.routing;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -67,6 +69,32 @@ class ApiTest {
         assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
         assertTrue(error.getReason().contains("stale"));
         verify(service).finish(id, 2, true);
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {1, 2, 4, 99})
+    void rejectedCompletionAttemptsNeverReportSuccess(int attempt) {
+        UUID id = UUID.randomUUID();
+        when(service.finish(id, attempt, true)).thenReturn(false);
+
+        ResponseStatusException error = assertThrows(
+                ResponseStatusException.class, () -> api.complete(id, attempt));
+
+        assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
+        verify(service).finish(id, attempt, true);
+        verifyNoMoreInteractions(service);
+    }
+
+    @Test
+    void creationPropagatesIdempotencyConflictWithoutRetrying() {
+        var request = new Api.Task("CHAT", "billing", 80, 45);
+        var conflict = new ResponseStatusException(HttpStatus.CONFLICT, "Idempotency mismatch");
+        when(service.create("same-key", "CHAT", "billing", 80, 45)).thenThrow(conflict);
+
+        assertSame(conflict, assertThrows(ResponseStatusException.class,
+                () -> api.create("same-key", request)));
+        verify(service).create("same-key", "CHAT", "billing", 80, 45);
+        verifyNoMoreInteractions(service);
     }
 
     @Test
