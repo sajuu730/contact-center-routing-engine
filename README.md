@@ -32,7 +32,11 @@ It demonstrates transactional task assignment, skill matching, priority-aware sc
 | Security | Optional HS256 bearer-token verification; local demo mode |
 | Delivery | Maven, Testcontainers, JaCoCo, Docker Compose, GitHub Actions, GHCR |
 
-## Current release status (CI #68)
+## Current release status (CI #69)
+
+[CI #69](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/52579588713) on [commit 9c72792](https://github.com/sajuu730/contact-center-routing-engine/commit/9c7279267bbb4b129da1eb305517e22606e5535e) failed on 2026-12-29: 13 tests passed with no failures, errors or skips; JaCoCo instruction coverage was 473/750 (63.07%), below the enforced 85% gate. [Coverage artifact](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/52579588713/artifacts/18168104025) uploaded. No k6 or image publication result is claimed for this run. v1.0.0 remains blocked.
+
+## Historical release status (CI #68)
 
 [CI #68](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/52557374863) on [commit 748ea23](https://github.com/sajuu730/contact-center-routing-engine/commit/748ea23373be3d3f431f882e7fc9688810e5ee1c) failed on 2026-12-29. The actual verify job log reports 13 tests, zero failures/errors/skips, and 473/750 instructions covered (63.07%) against the 85% gate. [Coverage artifact](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/52557374863/artifacts/18158413932) uploaded. Image build, k6 and GHCR publication were skipped; no new benchmark is claimed. v1.0.0 is not released. End-to-end assignment throughput and live Twilio integration are unverified.
 
