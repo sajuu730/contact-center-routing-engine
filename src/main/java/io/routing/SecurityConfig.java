@@ -11,6 +11,16 @@ import java.util.Base64;
 
 @Configuration
 public class SecurityConfig {
+ static byte[] decodeSecret(String secret) {
+  if (secret == null || secret.isBlank())
+   throw new IllegalStateException("ROUTING_JWT_SECRET is required unless ROUTING_AUTH_MODE=development");
+  final byte[] key;
+  try { key=Base64.getDecoder().decode(secret); }
+  catch (IllegalArgumentException invalid) { throw new IllegalStateException("ROUTING_JWT_SECRET must be valid Base64", invalid); }
+  if(key.length<32) throw new IllegalStateException("ROUTING_JWT_SECRET must decode to at least 32 bytes");
+  return key;
+ }
+
  @Bean SecurityFilterChain security(HttpSecurity http,
         @Value("${ROUTING_JWT_SECRET:}") String secret,
         @Value("${ROUTING_AUTH_MODE:required}") String authMode) throws Exception {
@@ -18,11 +28,7 @@ public class SecurityConfig {
   if ("development".equalsIgnoreCase(authMode)) {
    http.authorizeHttpRequests(a->a.anyRequest().permitAll());
   } else {
-   if (secret.isBlank()) throw new IllegalStateException("ROUTING_JWT_SECRET is required unless ROUTING_AUTH_MODE=development");
-   final byte[] key;
-   try { key=Base64.getDecoder().decode(secret); }
-   catch (IllegalArgumentException invalid) { throw new IllegalStateException("ROUTING_JWT_SECRET must be valid Base64", invalid); }
-   if(key.length<32) throw new IllegalStateException("ROUTING_JWT_SECRET must decode to at least 32 bytes");
+   byte[] key=decodeSecret(secret);
    JwtDecoder decoder=NimbusJwtDecoder.withSecretKey(new SecretKeySpec(key,"HmacSHA256")).macAlgorithm(MacAlgorithm.HS256).build();
    http.authorizeHttpRequests(a->a.requestMatchers("/actuator/health","/actuator/prometheus").permitAll().anyRequest().authenticated())
        .oauth2ResourceServer(o->o.jwt(j->j.decoder(decoder)));
