@@ -32,9 +32,13 @@ It demonstrates transactional task assignment, skill matching, priority-aware sc
 | Security | HS256 bearer-token verification by default; explicit local-only development bypass |
 | Delivery | Maven, Testcontainers, JaCoCo, Docker Compose, GitHub Actions, GHCR |
 
-## Current release status (CI #72)
+## Current verification and release status (CI #88, 2026-12-31)
 
-[CI #72](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/52690605222) on [commit eab53b1](https://github.com/sajuu730/contact-center-routing-engine/commit/eab53b1d593f92654f0c71514e419754e3eabb95) failed on 2026-12-30. All 18 tests passed (0 failures, errors or skips). JaCoCo instruction coverage was 478/750 (63.73%), below the enforced 85% gate. [Coverage artifact](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/52690605222/artifacts/18216225843) uploaded. Image build and k6 were skipped; no benchmark or image publication is claimed. Assignment fencing, SLA concurrency, Redis/Kafka reliability and offline Twilio verification remain release requirements. Live Twilio requires real credentials and an account; no live test or charges are claimed.
+[CI #88](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/53004112500) on [commit 9da2f370](https://github.com/sajuu730/contact-center-routing-engine/commit/9da2f3701ff303fd5eca5520d7e3c0d5dac42571) completed successfully. The actual verify job log records 47 tests passed, zero failures, errors or skips. JaCoCo instruction coverage is 671/774 (86.69%), branch coverage 51/56 (91.07%) and line coverage 63/73 (86.30%); the enforced 85% instruction gate passed. [Coverage artifact](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/53004112500/artifacts/18345048708).
+
+The same run built and health-checked the runtime image, completed k6, and pushed the commit-addressed image to GHCR. The pushed image digest is `sha256:5069c984c654729aebbe4664b321523a9827d191fe2252218420f21032330199`. k6 measured 89,528 HTTP requests at 2,983.99857 requests/s, mean latency 3.23 ms, median 2.46 ms, p90 5.45 ms and p95 7.43 ms; HTTP failures were 0/89,528 and checks failed 0/89,528. The configured p95 <500 ms threshold passed.
+
+**Interpretation and release boundary:** this k6 workload is task-intake HTTP traffic, not end-to-end assignment completion, agent contention, queue wait time or failover capacity. CI #88 establishes the current test/coverage/image/smoke/k6 pipeline is green; it does not by itself prove every distributed-systems invariant. Stale assignment-attempt fencing, SLA race behavior, idempotency under concurrent mismatched payloads, Redis lease/queue recovery and Kafka outbox crash-window behavior still require explicit verification. Twilio remains provider-independent; live account integration is not verified and requires genuine credentials. No `v1.0.0` release is published. Live Twilio requires real credentials and an account; no live test or charges are claimed.
 
 ## Historical release status (CI #69)
 
