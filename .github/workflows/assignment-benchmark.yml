@@ -10,7 +10,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: docker compose up -d --build
       - name: Wait for service
         run: |
@@ -25,9 +25,10 @@ jobs:
           python3 - <<'PY' | tee results/assignment.json
           import concurrent.futures as cf, json, time, urllib.request, uuid, math
           base='http://localhost:8080'
-          def req(method,path,body=None,key=None):
+          def req(method,path,body=None,key=None,attempt=None):
               headers={'Content-Type':'application/json'}
               if key: headers['Idempotency-Key']=key
+              if attempt is not None: headers['Assignment-Attempt']=str(attempt)
               data=json.dumps(body).encode() if body is not None else None
               with urllib.request.urlopen(urllib.request.Request(base+path,data=data,headers=headers,method=method),timeout=10) as r:
                   raw=r.read()
@@ -42,7 +43,7 @@ jobs:
                   t=req('GET','/tasks/'+ident)
                   if t['state']=='ASSIGNED':
                       latency=(time.monotonic()-start)*1000
-                      req('POST','/tasks/'+ident+'/complete')
+                      req('POST','/tasks/'+ident+'/complete',attempt=t['attempts'])
                       return {'id':ident,'assignment_ms':latency,'completed':req('GET','/tasks/'+ident)['state']=='COMPLETED'}
                   time.sleep(.1)
               raise TimeoutError(ident)
@@ -65,7 +66,7 @@ jobs:
           docker compose exec -T postgres psql -U routing -d routing -c "SELECT state,count(*) FROM tasks GROUP BY state;" | tee results/states.txt
           docker compose exec -T postgres psql -U routing -d routing -Atc "SELECT count(*) FROM (SELECT agent_id FROM tasks WHERE state='ASSIGNED' GROUP BY agent_id HAVING count(*)>1) duplicates" | tee results/duplicate-active-agents.txt
           test "$(cat results/duplicate-active-agents.txt)" = 0
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: routing-assignment-results
