@@ -413,7 +413,7 @@ Dockerfile                    Multi-stage Java image
 - PostgreSQL is the durable priority queue and source of truth. Redis is currently a scheduling lease, not a second queue. This avoids dual-write inconsistency.
 - Pull-based workers and bounded batches simplify recovery at the cost of polling overhead.
 - The implementation targets a single active task per agent, not channel-specific capacity, skill proficiency or tenant isolation.
-- Remaining hardening includes multi-process fault-injection for Redis lease expiry and Kafka acknowledgement/commit crash windows, durable deployment volumes, richer queue-age and assignment-latency metrics, full dependency integration tests and an end-to-end assignment benchmark.
+- Remaining hardening includes multi-process fault-injection for Redis lease expiry and Kafka acknowledgement/commit crash windows, durable deployment volumes, richer queue-age and assignment-latency metrics, full dependency integration tests and a larger repeated assignment benchmark. A 100-task CI lifecycle smoke benchmark is now available; it is not a capacity or production-scale claim.
 - Twilio TaskRouter/Flex compatibility is a design inspiration; no live Twilio integration or customer deployment is claimed.
 
 See [architecture decision](docs/adr-001.md), [runbook](docs/runbook.md), [Twilio integration guide](docs/twilio.md), [changelog](CHANGELOG.md) and [contributing](CONTRIBUTING.md).
@@ -446,3 +446,36 @@ The outbox uses a transaction-scoped PostgreSQL advisory lock to serialize compe
 ## Verified CI run — 66017a3f (2026-12-28)
 
 [Workflow logs](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/52310328865) for commit [66017a3f](https://github.com/sajuu730/contact-center-routing-engine/commit/66017a3f05f2b336d95fda7fbe21e9f4a78f491a): 11 tests passed, zero failures, errors or skips. JaCoCo instruction 461/750 (61.47%), branch 30/52 (57.69%), line 38/66 (57.58%). [Coverage artifact](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/52310328865/artifacts/18056007225). k6 task intake: 50,863 requests, 1,695.30 req/s, mean 5.76 ms, p95 16.46 ms, zero HTTP failures. Published GHCR digest `sha256:c9cec9511b273653d14f9ed01b5172ad56b635ddd5123a5a2ec85386d46fac82`. This benchmark measures intake only, not completed assignments. Coverage remains below 85%; the release is withheld. CI also reports deprecated setup-java v4 and unencrypted Docker credential storage on the runner; migrate the action and use a temporary Docker configuration or credential helper.
+
+
+## Verified assignment lifecycle benchmark — 2026-12-31
+
+[Assignment workflow run #2](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/53029795662), commit [a3e6ffd](https://github.com/sajuu730/contact-center-routing-engine/commit/a3e6ffd11aafe276eca382159d3567ad99fee73a), completed successfully. The raw job log and uploaded `routing-assignment-results` artifact (ID `18356437004`) report:
+
+| Measurement | Observed |
+|---|---:|
+| Tasks submitted | 100 |
+| Agents provisioned | 20 |
+| Concurrent lifecycle workers | 10 |
+| Completed tasks | 100 / 100 |
+| Elapsed benchmark time | 3.0165 s |
+| Completed lifecycles / second | 33.15 |
+| Assignment-observation median | 218.72 ms |
+| Assignment-observation p95 | 878.27 ms |
+| Assignment-observation p99 | 903.59 ms |
+| Errors | 0 |
+| Duplicate active-agent rows after run | 0 |
+
+The assignment-observation latency is measured from task submission until the polling client first observes `ASSIGNED`; the client polls every 100 ms. It therefore includes HTTP/database work and polling delay, and is not a server-side assignment-only latency. This is a small single-run CI smoke benchmark (100 tasks, 20 agents), not a production capacity claim. The workflow verifies that all tasks reached `COMPLETED` and that no agent had more than one active assigned task at the end. Artifact: [routing-assignment-results](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/53029795662/artifacts/18356437004).
+
+## Verified CI run #96 — 2026-12-31
+
+[CI workflow #96](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/53029843885) for commit [7c720de](https://github.com/sajuu730/contact-center-routing-engine/commit/7c720de6a63df531202294843ffd1cffba858c75) completed successfully:
+
+- Maven: 53 tests passed, 0 failures, 0 errors, 0 skipped.
+- JaCoCo instruction coverage: 860/963 (89.30%); branch coverage: 67/75 (89.33%).
+- k6 task-intake run: 87,255 HTTP requests, 2,908.32 requests/s, mean 3.32 ms, p95 7.79 ms, 0 failed requests and 100% successful checks.
+- Runtime image built and published to GHCR; digest `sha256:d98ad3241d7b6a42f558518568b5bb77506cd118eb936c29e97c1e5e97a41ef6`.
+- Coverage artifact: [CI #96 coverage](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/53029843885/artifacts/18356004078).
+
+The k6 figures measure task-intake HTTP behavior; they must not be conflated with the separate 100-task assignment lifecycle smoke benchmark above. These results are evidence for the stated commit only. Distributed Redis lease expiry and Kafka acknowledgement/database-commit crash-window fault injection remain release blockers.
