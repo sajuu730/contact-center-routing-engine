@@ -29,7 +29,7 @@ It demonstrates transactional task assignment, skill matching, priority-aware sc
 | Events | Transactional outbox, Kafka event and dead-letter topics |
 | Recovery | No-answer timeout, delayed retries, bounded attempts |
 | Observability | Spring Actuator, Micrometer, Prometheus, provisioned Grafana |
-| Security | Optional HS256 bearer-token verification; local demo mode |
+| Security | HS256 bearer-token verification by default; explicit local-only development bypass |
 | Delivery | Maven, Testcontainers, JaCoCo, Docker Compose, GitHub Actions, GHCR |
 
 ## Current release status (CI #72)
@@ -339,17 +339,20 @@ The transactional outbox avoids a database/Kafka dual-write gap during assignmen
 
 ## Configuration and security
 
-| Variable | Development default |
+| Variable | Default / local Compose |
 | --- | --- |
 | DB_URL | jdbc:postgresql://localhost:5432/routing |
 | DB_USER | routing |
 | DB_PASSWORD | routing |
 | REDIS_HOST | localhost |
 | KAFKA_BOOTSTRAP | localhost:9092 |
-| ROUTING_JWT_SECRET | unset (local demo mode) |
+| ROUTING_AUTH_MODE | `required` (secure default); local Compose explicitly sets `development` |
+| ROUTING_JWT_SECRET | required unless explicit development mode is selected |
 | GRAFANA_PASSWORD | local-demo-only |
 
-Set a base64-encoded secret of at least 32 bytes in the app environment to enable HS256 bearer authentication; token issuance is external. To generate a development key, use `openssl rand -base64 32`. Provide Authorization: Bearer TOKEN on protected requests. Keep secrets outside version control. Health and metrics remain public at the application layer and should be restricted at the network boundary. Production deployments need TLS, managed credentials, issuer/audience validation and authorization policies.
+**Authentication fails closed by default.** When `ROUTING_AUTH_MODE` is omitted or set to any value other than `development`, startup requires `ROUTING_JWT_SECRET` to be valid Base64 decoding to at least 32 bytes. Protected endpoints require an HS256 bearer token. Token issuance is external. Generate a secret with `openssl rand -base64 32`; keep it in a secret manager and never commit it.
+
+The unauthenticated bypass is available only by explicitly setting `ROUTING_AUTH_MODE=development`. The bundled Compose file sets this for a loopback-bound local demo; do not copy that setting into shared, staging or production environments. Health and metrics are public at the application layer in authenticated mode and should be restricted at the network boundary. Production deployments also need TLS, issuer/audience validation and authorization policies.
 
 ## Testing and reproducibility
 
