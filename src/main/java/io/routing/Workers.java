@@ -28,10 +28,12 @@ public class Workers {
  String type=e.get("event_type").toString();
  try{
  kafka.send(type.equals("DEAD_LETTER")?"routing.dead-letter":"routing.events",e.get("task_id").toString(),e.get("id")+":"+type).get(5,TimeUnit.SECONDS);
- db.update("UPDATE outbox SET published=true WHERE id=?",e.get("id"));
+ db.update("UPDATE outbox SET published=true,last_error=NULL WHERE id=?",e.get("id"));
  }catch(InterruptedException interrupted){Thread.currentThread().interrupt();break;}
  catch(java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException | org.springframework.kafka.KafkaException failure){
- // Leave this row unpublished; retry on the next poll. Stop to preserve outbox ordering.
+ // Persist a bounded diagnostic without storing broker exception messages or credentials.
+ // The row remains unpublished and is retried on the next poll.
+ db.update("UPDATE outbox SET attempts=attempts+1,last_error=? WHERE id=?",failure.getClass().getSimpleName(),e.get("id"));
  break;
  }
  }
