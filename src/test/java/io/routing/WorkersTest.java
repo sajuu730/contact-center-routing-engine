@@ -129,7 +129,7 @@ class WorkersTest {
 
         assertDoesNotThrow(() -> workers.publish());
 
-        verify(db, never()).update(contains("SET published=true"), any());
+        verify(db, never()).update(contains("SET published=true"), (Object[]) any());
     }
 
     @Test
@@ -142,7 +142,7 @@ class WorkersTest {
             Thread.currentThread().interrupt();
             workers.publish();
             assertTrue(Thread.currentThread().isInterrupted());
-            verify(db, never()).update(contains("SET published=true"), any());
+            verify(db, never()).update(contains("SET published=true"), (Object[]) any());
         } finally {
             Thread.interrupted();
         }
