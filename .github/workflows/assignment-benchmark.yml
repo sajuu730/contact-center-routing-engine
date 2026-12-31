@@ -2,7 +2,19 @@ name: Routing assignment benchmark
 on:
   workflow_dispatch:
   push:
-    paths: ['.github/workflows/assignment-benchmark.yml']
+    paths:
+      - '.github/workflows/assignment-benchmark.yml'
+      - 'src/**'
+      - 'pom.xml'
+      - 'compose.yaml'
+      - 'Dockerfile'
+  pull_request:
+    paths:
+      - '.github/workflows/assignment-benchmark.yml'
+      - 'src/**'
+      - 'pom.xml'
+      - 'compose.yaml'
+      - 'Dockerfile'
 permissions:
   contents: read
 jobs:
