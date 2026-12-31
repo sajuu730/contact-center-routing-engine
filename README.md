@@ -38,7 +38,7 @@ It demonstrates transactional task assignment, skill matching, priority-aware sc
 
 The same run built and health-checked the runtime image, completed k6, and pushed the commit-addressed image to GHCR. The pushed image digest is `sha256:5069c984c654729aebbe4664b321523a9827d191fe2252218420f21032330199`. k6 measured 89,528 HTTP requests at 2,983.99857 requests/s, mean latency 3.23 ms, median 2.46 ms, p90 5.45 ms and p95 7.43 ms; HTTP failures were 0/89,528 and checks failed 0/89,528. The configured p95 <500 ms threshold passed.
 
-**Interpretation and release boundary:** this k6 workload is task-intake HTTP traffic, not end-to-end assignment completion, agent contention, queue wait time or failover capacity. CI #88 establishes the current test/coverage/image/smoke/k6 pipeline is green; it does not by itself prove every distributed-systems invariant. Stale assignment-attempt fencing, SLA race behavior, idempotency under concurrent mismatched payloads, Redis lease/queue recovery and Kafka outbox crash-window behavior still require explicit verification. Twilio remains provider-independent; live account integration is not verified and requires genuine credentials. No `v1.0.0` release is published. Live Twilio requires real credentials and an account; no live test or charges are claimed.
+**Interpretation and release boundary:** this k6 workload is task-intake HTTP traffic, not end-to-end assignment completion, agent contention, queue wait time or failover capacity. CI #88 establishes the current test/coverage/image/smoke/k6 pipeline is green. The 47-test suite now includes a stale-timeout regression (an old attempt cannot release a reassigned task), SLA-breach persistence checks for expired and unexpired deadlines, idempotency payload mismatch checks, and worker tests. These are focused regressions, not multi-process fault-injection or high-contention proof. Redis lease recovery across process crashes, Kafka outbox acknowledgement/DB-commit crash-window behavior and end-to-end assignment throughput still need stronger integration verification. Twilio remains provider-independent; live account integration is not verified and requires genuine credentials. No `v1.0.0` release is published. Live Twilio requires real credentials and an account; no live test or charges are claimed.
 
 ## Historical release status (CI #69)
 
@@ -334,7 +334,7 @@ Channel must be CALL, CHAT or EMAIL; skill must be nonblank, priority 0–100 an
 | Duplicate task creation | Unique idempotency key | Conflicting channel, skill, priority or SLA returns HTTP 409 |
 | Double assignment | Transactional task and agent row locks; unique partial index on assigned agent | One active task per agent |
 | Redis lease expiration | Database remains authoritative; token-checked Lua release | Lease is coordination, not correctness |
-| No answer | 30-second timeout, five-second retry delay, maximum three attempts | Attempt fencing is a follow-up |
+| No answer | 30-second timeout, five-second retry delay, maximum three attempts | Timeout worker captures the attempt number; the locked transition matches state and attempt so stale timeout work cannot release a newer assignment |
 | Kafka unavailable | Unpublished outbox rows retained | Publication retries on later worker ticks |
 | Publish succeeds before DB acknowledgement | Event can be replayed | At-least-once delivery, deduplicate by event ID |
 | SLA breach | Persisted breach flag and Prometheus gauge | Periodic scan; not a real-time guarantee |
@@ -409,7 +409,7 @@ Dockerfile                    Multi-stage Java image
 - PostgreSQL is the durable priority queue and source of truth. Redis is currently a scheduling lease, not a second queue. This avoids dual-write inconsistency.
 - Pull-based workers and bounded batches simplify recovery at the cost of polling overhead.
 - The implementation targets a single active task per agent, not channel-specific capacity, skill proficiency or tenant isolation.
-- Remaining hardening includes stale-attempt fencing, durable deployment volumes, richer metrics, full dependency integration tests and an end-to-end assignment benchmark.
+- Remaining hardening includes multi-process fault-injection for Redis lease expiry and Kafka acknowledgement/commit crash windows, durable deployment volumes, richer queue-age and assignment-latency metrics, full dependency integration tests and an end-to-end assignment benchmark.
 - Twilio TaskRouter/Flex compatibility is a design inspiration; no live Twilio integration or customer deployment is claimed.
 
 See [architecture decision](docs/adr-001.md), [runbook](docs/runbook.md), [Twilio integration guide](docs/twilio.md), [changelog](CHANGELOG.md) and [contributing](CONTRIBUTING.md).
