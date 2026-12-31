@@ -130,6 +130,7 @@ class WorkersTest {
         assertDoesNotThrow(() -> workers.publish());
 
         verify(db, never()).update(contains("SET published=true"), (Object[]) any());
+        verify(db).update(contains("attempts=attempts+1,last_error=?"), eq("ExecutionException"), eq(9L));
     }
 
     @Test
