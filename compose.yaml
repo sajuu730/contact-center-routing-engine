@@ -30,6 +30,7 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/routing
       REDIS_HOST: redis
       KAFKA_BOOTSTRAP: kafka:9092
+      ROUTING_AUTH_MODE: development
     depends_on:
       postgres:
         condition: service_healthy
