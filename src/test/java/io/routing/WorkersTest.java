@@ -1,0 +1,148 @@
+package io.routing;
+
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.data.redis.core.StringRedisTemplate;
+import org.springframework.data.redis.core.ValueOperations;
+import org.springframework.data.redis.core.script.DefaultRedisScript;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.kafka.core.KafkaTemplate;
+
+import java.time.Duration;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+class WorkersTest {
+    private RoutingService service;
+    private JdbcTemplate db;
+    private KafkaTemplate<String, String> kafka;
+    private StringRedisTemplate redis;
+    private ValueOperations<String, String> values;
+    private Workers workers;
+
+    @SuppressWarnings("unchecked")
+    @BeforeEach
+    void setUp() {
+        service = mock(RoutingService.class);
+        db = mock(JdbcTemplate.class);
+        kafka = mock(KafkaTemplate.class);
+        redis = mock(StringRedisTemplate.class);
+        values = mock(ValueOperations.class);
+        when(redis.opsForValue()).thenReturn(values);
+        workers = new Workers(service, db, kafka, redis, new SimpleMeterRegistry());
+    }
+
+    @Test
+    void routeSkipsWhenAnotherWorkerOwnsRedisLease() {
+        when(values.setIfAbsent(eq("routing:lock"), anyString(), any(Duration.class))).thenReturn(false);
+
+        workers.route();
+
+        verifyNoInteractions(service);
+        verify(redis, never()).execute(any(DefaultRedisScript.class), anyList(), any());
+    }
+
+    @Test
+    void routeReleasesItsLeaseAfterDrainingQueue() {
+        when(values.setIfAbsent(eq("routing:lock"), anyString(), any(Duration.class))).thenReturn(true);
+        when(service.route()).thenReturn(true, true, false);
+
+        workers.route();
+
+        verify(service, times(3)).route();
+        verify(redis).execute(any(DefaultRedisScript.class), eq(List.of("routing:lock")), anyString());
+    }
+
+    @Test
+    void routeStopsAfterOneHundredAssignments() {
+        when(values.setIfAbsent(eq("routing:lock"), anyString(), any(Duration.class))).thenReturn(true);
+        when(service.route()).thenReturn(true);
+
+        workers.route();
+
+        verify(service, times(100)).route();
+        verify(redis).execute(any(DefaultRedisScript.class), eq(List.of("routing:lock")), anyString());
+    }
+
+    @Test
+    void monitorExpiresTasksAndFencesTimeoutWithCapturedAttempt() {
+        UUID id = UUID.randomUUID();
+        when(db.queryForList(contains("SELECT id,attempts"))).thenReturn(
+                List.of(Map.of("id", id, "attempts", 4)));
+
+        workers.monitor();
+
+        verify(service).expire();
+        verify(service).finish(id, 4, false);
+    }
+
+    @Test
+    void publisherSkipsWhenAdvisoryLockIsUnavailable() {
+        when(db.queryForObject(contains("pg_try_advisory_xact_lock"), eq(Boolean.class))).thenReturn(false);
+
+        workers.publish();
+
+        verify(db, never()).queryForList(anyString());
+        verifyNoInteractions(kafka);
+    }
+
+    @Test
+    void publisherSendsAndMarksOutboxRowsPublished() {
+        when(db.queryForObject(contains("pg_try_advisory_xact_lock"), eq(Boolean.class))).thenReturn(true);
+        when(db.queryForList(contains("FROM outbox"))).thenReturn(List.of(
+                Map.of("id", 7L, "task_id", UUID.randomUUID(), "event_type", "ASSIGNED")));
+        when(kafka.send(anyString(), anyString(), anyString())).thenReturn(CompletableFuture.completedFuture(null));
+
+        workers.publish();
+
+        verify(kafka).send(eq("routing.events"), anyString(), eq("7:ASSIGNED"));
+        verify(db).update(contains("SET published=true"), eq(7L));
+    }
+
+    @Test
+    void publisherUsesDeadLetterTopicForTerminalFailures() {
+        when(db.queryForObject(contains("pg_try_advisory_xact_lock"), eq(Boolean.class))).thenReturn(true);
+        when(db.queryForList(contains("FROM outbox"))).thenReturn(List.of(
+                Map.of("id", 8L, "task_id", UUID.randomUUID(), "event_type", "DEAD_LETTER")));
+        when(kafka.send(anyString(), anyString(), anyString())).thenReturn(CompletableFuture.completedFuture(null));
+
+        workers.publish();
+
+        verify(kafka).send(eq("routing.dead-letter"), anyString(), eq("8:DEAD_LETTER"));
+        verify(db).update(contains("SET published=true"), eq(8L));
+    }
+
+    @Test
+    void publisherLeavesFailedSendUnpublishedForRetry() {
+        when(db.queryForObject(contains("pg_try_advisory_xact_lock"), eq(Boolean.class))).thenReturn(true);
+        when(db.queryForList(contains("FROM outbox"))).thenReturn(List.of(
+                Map.of("id", 9L, "task_id", UUID.randomUUID(), "event_type", "ASSIGNED")));
+        when(kafka.send(anyString(), anyString(), anyString())).thenReturn(
+                CompletableFuture.failedFuture(new IllegalStateException("broker unavailable")));
+
+        assertDoesNotThrow(() -> workers.publish());
+
+        verify(db, never()).update(contains("SET published=true"), any());
+    }
+
+    @Test
+    void publisherRestoresInterruptAndLeavesEventPending() throws Exception {
+        when(db.queryForObject(contains("pg_try_advisory_xact_lock"), eq(Boolean.class))).thenReturn(true);
+        when(db.queryForList(contains("FROM outbox"))).thenReturn(List.of(
+                Map.of("id", 10L, "task_id", UUID.randomUUID(), "event_type", "ASSIGNED")));
+        var pending = new CompletableFuture<org.springframework.kafka.support.SendResult<String, String>>();
+        pending.completeExceptionally(new InterruptedException("interrupted"));
+        when(kafka.send(anyString(), anyString(), anyString())).thenReturn(pending);
+
+        workers.publish();
+
+        verify(db, never()).update(contains("SET published=true"), any());
+    }
+}
