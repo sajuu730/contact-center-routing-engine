@@ -339,9 +339,11 @@ Channel must be CALL, CHAT or EMAIL; skill must be nonblank, priority 0–100 an
 | Double assignment | Transactional task and agent row locks; unique partial index on assigned agent | One active task per agent |
 | Redis lease expiration | Database remains authoritative; token-checked Lua release | Lease is coordination, not correctness |
 | No answer | 30-second timeout, five-second retry delay, maximum three attempts | Timeout worker captures the attempt number; the locked transition matches state and attempt so stale timeout work cannot release a newer assignment |
-| Kafka unavailable | Unpublished outbox rows retained | Publication retries on later worker ticks |
+| Kafka unavailable | Unpublished outbox rows retained; retry count and bounded exception class are persisted | Publication retries on later worker ticks; successful publication clears the last error |
 | Publish succeeds before DB acknowledgement | Event can be replayed | At-least-once delivery, deduplicate by event ID |
 | SLA breach | Persisted breach flag and Prometheus gauge | Periodic scan; not a real-time guarantee |
+
+Migration V4 adds durable `attempts` and `last_error` fields to outbox rows. A failed send increments the attempt count and records only the exception class (not the broker message, which could contain sensitive details); successful publication clears the last error. This is diagnostic retry tracking, not a dead-letter retry limit—the event remains pending and is retried on later polls.
 
 The transactional outbox avoids a database/Kafka dual-write gap during assignment. It does not promise exactly-once message delivery. Kafka records are keyed by task ID and currently carry an outbox ID and event type.
 
