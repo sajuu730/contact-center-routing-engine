@@ -133,16 +133,18 @@ class WorkersTest {
     }
 
     @Test
-    void publisherRestoresInterruptAndLeavesEventPending() throws Exception {
+    void publisherRestoresInterruptAndLeavesEventPending() {
         when(db.queryForObject(contains("pg_try_advisory_xact_lock"), eq(Boolean.class))).thenReturn(true);
         when(db.queryForList(contains("FROM outbox"))).thenReturn(List.of(
                 Map.of("id", 10L, "task_id", UUID.randomUUID(), "event_type", "ASSIGNED")));
-        var pending = new CompletableFuture<org.springframework.kafka.support.SendResult<String, String>>();
-        pending.completeExceptionally(new InterruptedException("interrupted"));
-        when(kafka.send(anyString(), anyString(), anyString())).thenReturn(pending);
-
-        workers.publish();
-
-        verify(db, never()).update(contains("SET published=true"), any());
+        when(kafka.send(anyString(), anyString(), anyString())).thenReturn(new CompletableFuture<>());
+        try {
+            Thread.currentThread().interrupt();
+            workers.publish();
+            assertTrue(Thread.currentThread().isInterrupted());
+            verify(db, never()).update(contains("SET published=true"), any());
+        } finally {
+            Thread.interrupted();
+        }
     }
 }
