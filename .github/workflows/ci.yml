@@ -7,10 +7,10 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           persist-credentials: false
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
@@ -64,7 +64,7 @@ jobs:
           if covered + missed == 0 or covered * 100 < 85 * (covered + missed):
               raise SystemExit(f"Instruction coverage is {covered}/{covered + missed}; 85% release gate not met")
           PY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         if: always()
         with:
           name: coverage
