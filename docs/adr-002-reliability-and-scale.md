@@ -21,7 +21,7 @@ A task must not be created twice for the same idempotency key, and an agent must
 - Redis unavailable: monitor stalled scheduling and restore connectivity; no claim of automatic failover.
 - Kafka unavailable: retain unpublished outbox records; measure backlog and catch-up after restoration.
 - Worker crash after publish but before acknowledgement: replay is possible; consumers must deduplicate.
-- Stale completion after reassignment: attempt fencing remains an open hardening item.
+- Stale completion after reassignment: completion and timeout transitions match the captured assignment attempt; the PostgreSQL regression suite verifies that an old attempt cannot release a newer assignment. Cross-process fault injection remains outstanding.
 - PostgreSQL unavailable: durable assignment cannot proceed; multi-region replication and failover are not implemented.
 
 ## Evidence and next experiment
