@@ -134,6 +134,21 @@ class WorkersTest {
     }
 
     @Test
+    void publisherRecordsSynchronousKafkaFailureAndLeavesEventPending() {
+        when(db.queryForObject(contains("pg_try_advisory_xact_lock"), eq(Boolean.class))).thenReturn(true);
+        when(db.queryForList(contains("FROM outbox"))).thenReturn(List.of(
+                Map.of("id", 11L, "task_id", UUID.randomUUID(), "event_type", "ASSIGNED")));
+        when(kafka.send(anyString(), anyString(), anyString()))
+                .thenThrow(new org.springframework.kafka.KafkaException("broker unavailable"));
+
+        assertDoesNotThrow(() -> workers.publish());
+
+        verify(db, never()).update(contains("SET published=true"), (Object[]) any());
+        verify(db).update(contains("attempts=attempts+1,last_error=?"),
+                eq("KafkaException"), eq(11L));
+    }
+
+    @Test
     void publisherRestoresInterruptAndLeavesEventPending() {
         when(db.queryForObject(contains("pg_try_advisory_xact_lock"), eq(Boolean.class))).thenReturn(true);
         when(db.queryForList(contains("FROM outbox"))).thenReturn(List.of(
