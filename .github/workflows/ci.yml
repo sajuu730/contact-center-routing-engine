@@ -90,16 +90,14 @@ jobs:
           exit 1
       - run: docker run --rm --network host -v "$PWD/load:/scripts:ro" grafana/k6:1.2.3 run -e RUN_ID="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" /scripts/k6.js
       - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@65b78e6e13532edd9afa3aa52ac7964289d1a9c1
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         run: |
-          set -euo pipefail
-          mkdir -p "$DOCKER_CONFIG"
-          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker tag routing-engine-ci:verified "ghcr.io/$GITHUB_REPOSITORY:$GITHUB_SHA"
           docker push "ghcr.io/$GITHUB_REPOSITORY:$GITHUB_SHA"
-        env:
-          TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          DOCKER_CONFIG: ${{ runner.temp }}/docker-auth
       - if: always()
-        run: |
-          docker compose down -v
-          rm -rf "$RUNNER_TEMP/docker-auth"
+        run: docker compose down -v
