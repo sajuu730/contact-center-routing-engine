@@ -86,4 +86,25 @@ class OutboxEventConsumerIntegrationTest {
         assertEquals(0, db.queryForObject(
                 "SELECT count(*) FROM consumer_inbox WHERE event_id = 9003", Integer.class));
     }
+
+    @Test
+    void redeliveryAfterDatabaseTransactionRollbackPersistsReceiptOnce() {
+        UUID taskId = (UUID) routing.create(
+                "inbox-rollback", "CHAT", "support", 10, 60).get("id");
+        var event = new ConsumerRecord<>("routing.events", 0, 13L,
+                taskId.toString(), "9004:WAITING");
+
+        tx.executeWithoutResult(status -> {
+            consumer.consume(event);
+            status.setRollbackOnly();
+        });
+        assertEquals(0, db.queryForObject(
+                "SELECT count(*) FROM consumer_inbox WHERE event_id = 9004", Integer.class));
+
+        tx.executeWithoutResult(status -> consumer.consume(event));
+        tx.executeWithoutResult(status -> consumer.consume(event));
+
+        assertEquals(1, db.queryForObject(
+                "SELECT count(*) FROM consumer_inbox WHERE event_id = 9004", Integer.class));
+    }
 }
