@@ -545,7 +545,7 @@ The same CI run executed a 30-second k6 task-intake workload with 10 virtual use
 
 ## Verified CI run #153 and assignment benchmark #27 — 2027-01-02
 
-[CI run #153](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/53205518651) verified commit [23fc76e](https://github.com/sajuu730/contact-center-routing-engine/commit/23fc76e59fcdbbf6c967c1a0ef1ef1fa5fe42745). The raw Maven verify log reports **69 tests passed, zero failures, zero errors and zero skipped tests**. The 85% JaCoCo instruction-coverage gate passed and the coverage artifact was uploaded (artifact ID 18427957728); exact instruction/branch/line percentages are not present in the raw job log and are not restated here.
+[CI run #153](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/53205518651) verified commit [23fc76e](https://github.com/sajuu730/contact-center-routing-engine/commit/23fc76e59fcdbbf6c967c1a0ef1ef1fa5fe42745). The raw Maven verify log reports **69 tests passed, zero failures, zero errors and zero skipped tests**. The downloaded JaCoCo artifact (ID 18427957728) reports instruction coverage **1,099/1,255 (87.57%)**, branch coverage **86/99 (86.87%)**, and line coverage **126/153 (82.35%)**. The 85% instruction-coverage release gate passed.
 
 The 30-second k6 task-intake workload used 10 virtual users and completed **70,711 HTTP requests at 2,356.87 requests/s**. Mean latency was **4.13 ms**, median **2.88 ms**, and p95 **9.76 ms**. Failed HTTP requests were **0/70,711** and checks passed **70,711/70,711 (100%)**. The runtime image was published to GHCR with digest `sha256:eef925f92d78db41fb0035dca436f5c6abb0bdc77bce2e089804e983a39f95bf`.
 
