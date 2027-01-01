@@ -26,6 +26,7 @@ class WorkersTest {
     private StringRedisTemplate redis;
     private ValueOperations<String, String> values;
     private Workers workers;
+    private SimpleMeterRegistry metrics;
 
     @SuppressWarnings("unchecked")
     @BeforeEach
@@ -36,7 +37,8 @@ class WorkersTest {
         redis = mock(StringRedisTemplate.class);
         values = mock(ValueOperations.class);
         when(redis.opsForValue()).thenReturn(values);
-        workers = new Workers(service, db, kafka, redis, new SimpleMeterRegistry());
+        metrics = new SimpleMeterRegistry();
+        workers = new Workers(service, db, kafka, redis, metrics);
     }
 
     @Test
