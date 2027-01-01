@@ -481,3 +481,12 @@ The assignment-observation latency is measured from task submission until the po
 - Coverage artifact: [CI #96 coverage](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/53029843885/artifacts/18356004078).
 
 The k6 figures measure task-intake HTTP behavior; they must not be conflated with the separate 100-task assignment lifecycle smoke benchmark above. These results are evidence for the stated commit only. Distributed Redis lease expiry and Kafka acknowledgement/database-commit crash-window fault injection remain release blockers.
+
+
+## Verified CI run #103 and assignment run #3 (2027-01-01)
+
+[CI run #103](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/53058903663), commit [27855149](https://github.com/sajuu730/contact-center-routing-engine/commit/2785514946af9ada539dc5684f6d709a4069952e), completed successfully. Its raw verify-job log reports 53 tests passed with zero failures, errors or skips; JaCoCo instruction coverage 879/982 (89.51%), branch coverage 67/75 (89.33%) and line coverage 93/103 (90.29%). k6 task-intake run: 104,750 requests, 3,491.46 requests/s, mean 2.77 ms, p95 6.21 ms, and zero failed HTTP requests. The runtime image was published with digest `sha256:63c64441c4b50816189899ea8b2b50c4d530abcf6943f0c496a1fd09ece4bf5d`. [Coverage artifact](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/53058903663/artifacts/18367324877).
+
+[Assignment benchmark run #3](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/53058903599), on the same commit, completed 100/100 task lifecycles with 20 agents and 10 concurrent workers in 2.7574 seconds (36.27 completed lifecycles/s). Assignment-observation p95 was 682.52 ms and p99 689.89 ms with a 100 ms polling interval. The persisted-state check found 100 COMPLETED tasks and zero duplicate active-agent assignments. [Assignment results artifact](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/53058903599/artifacts/18368956661). These are small CI smoke workloads, not production capacity guarantees; intake and completed lifecycle rates are distinct metrics.
+
+The above evidence is for commit 27855149. Later outbox diagnostic refinements are being verified separately and must not inherit these measurements as if they ran on the later commit.
