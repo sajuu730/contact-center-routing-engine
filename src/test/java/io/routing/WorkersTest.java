@@ -55,7 +55,7 @@ class WorkersTest {
         when(service.route()).thenReturn(true, true, false);
         workers.route();
         verify(service, times(3)).route();
-        verify(redis).execute(any(DefaultRedisScript.class), eq(List.of("routing:lock")), anyString());
+        verify(redis, times(3)).execute(any(DefaultRedisScript.class), eq(List.of("routing:lock")), any());
     }
 
     @Test
@@ -64,7 +64,18 @@ class WorkersTest {
         when(service.route()).thenReturn(true);
         workers.route();
         verify(service, times(100)).route();
-        verify(redis).execute(any(DefaultRedisScript.class), eq(List.of("routing:lock")), anyString());
+        verify(redis, times(101)).execute(any(DefaultRedisScript.class), eq(List.of("routing:lock")), any());
+    }
+
+
+    @Test
+    void routeStopsDrainingWhenLeaseRenewalReportsLostOwnership() {
+        when(values.setIfAbsent(eq("routing:lock"), anyString(), any(Duration.class))).thenReturn(true);
+        when(service.route()).thenReturn(true, true);
+        doReturn(0L).when(redis).execute(any(DefaultRedisScript.class), eq(List.of("routing:lock")), any(), any());
+        workers.route();
+        verify(service, times(1)).route();
+        verify(redis).execute(any(DefaultRedisScript.class), eq(List.of("routing:lock")), any(), any());
     }
 
     @Test

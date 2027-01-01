@@ -23,8 +23,17 @@ public class Workers {
  }
  @Scheduled(fixedDelay=200) public void route(){
   String token=UUID.randomUUID().toString();if(!Boolean.TRUE.equals(redis.opsForValue().setIfAbsent("routing:lock",token,Duration.ofSeconds(5))))return;
-  try{for(int i=0;i<100&&service.route();i++){}}
-  finally{redis.execute(new DefaultRedisScript<Long>("if redis.call('get',KEYS[1]) == ARGV[1] then return redis.call('del',KEYS[1]) else return 0 end",Long.class),List.of("routing:lock"),token);}
+  try{
+   for(int i=0;i<100;i++){
+    if(!service.route())break;
+    // Renew only while this worker still owns the lease. If ownership was lost,
+    // stop draining; PostgreSQL row locks remain the final assignment guard.
+    Long renewed=redis.execute(new DefaultRedisScript<Long>(
+      "if redis.call('get',KEYS[1]) == ARGV[1] then return redis.call('pexpire',KEYS[1],ARGV[2]) else return 0 end",Long.class),
+      List.of("routing:lock"),token,"5000");
+    if(!Long.valueOf(1).equals(renewed))break;
+   }
+  }finally{redis.execute(new DefaultRedisScript<Long>("if redis.call('get',KEYS[1]) == ARGV[1] then return redis.call('del',KEYS[1]) else return 0 end",Long.class),List.of("routing:lock"),token);}
  }
  @Scheduled(fixedDelay=1000) public void monitor(){service.expire();for(var t:db.queryForList("SELECT id,attempts FROM tasks WHERE state='ASSIGNED' AND assigned_at<now()-interval '30 seconds'"))service.finish((UUID)t.get("id"),((Number)t.get("attempts")).intValue(),false);}
  // One publisher transaction at a time across replicas. A crash after broker acknowledgement
