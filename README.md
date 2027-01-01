@@ -327,8 +327,8 @@ The transactional outbox avoids a database/Kafka dual-write gap during assignmen
 | Variable | Default / local Compose |
 | --- | --- |
 | DB_URL | jdbc:postgresql://localhost:5432/routing |
-| DB_USER | routing |
-| DB_PASSWORD | routing |
+| DB_USER | Required by the application; Compose defaults to `routing` for local development |
+| DB_PASSWORD | Required by the application; Compose defaults to `local-demo-only-change-me` for local development |
 | REDIS_HOST | localhost |
 | KAFKA_BOOTSTRAP | localhost:9092 |
 | ROUTING_AUTH_MODE | `required` (secure default); local Compose explicitly sets `development` |
@@ -337,7 +337,7 @@ The transactional outbox avoids a database/Kafka dual-write gap during assignmen
 
 **Authentication fails closed by default.** When `ROUTING_AUTH_MODE` is omitted or set to any value other than `development`, startup requires `ROUTING_JWT_SECRET` to be valid Base64 decoding to at least 32 bytes. Protected endpoints require an HS256 bearer token. Token issuance is external. Generate a secret with `openssl rand -base64 32`; keep it in a secret manager and never commit it.
 
-The unauthenticated bypass is available only by explicitly setting `ROUTING_AUTH_MODE=development`. The bundled Compose file sets this for a loopback-bound local demo; do not copy that setting into shared, staging or production environments. Health and metrics are public at the application layer in authenticated mode and should be restricted at the network boundary. Production deployments also need TLS, issuer/audience validation and authorization policies.
+Database credentials have no fallback in `application.yml`; non-Compose deployments must provide `DB_USER` and `DB_PASSWORD` through the environment or a secret manager. Compose supplies loopback-only local-development defaults, which must be overridden for any shared environment. The unauthenticated bypass is available only by explicitly setting `ROUTING_AUTH_MODE=development`. The bundled Compose file sets this for a loopback-bound local demo; do not copy that setting into shared, staging or production environments. Health and metrics are public at the application layer in authenticated mode and should be restricted at the network boundary. Production deployments also need TLS, issuer/audience validation and authorization policies.
 
 ## Testing and reproducibility
 
