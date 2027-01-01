@@ -34,7 +34,9 @@ public class Workers {
  // Persist only the underlying exception type, never a broker message or credentials.
  // Exponential retry delay is capped at 60 seconds to avoid hot-looping a failed broker.
  Throwable cause=failure;
- while(cause.getCause()!=null && cause.getCause()!=cause) cause=cause.getCause();
+ Set<Throwable> seen=Collections.newSetFromMap(new IdentityHashMap<>());
+ seen.add(cause);
+ while(cause.getCause()!=null && seen.add(cause.getCause())) cause=cause.getCause();
  String diagnostic=cause.getClass().getSimpleName();
  db.update("UPDATE outbox SET attempts=attempts+1,last_error=?,next_attempt_at=now()+LEAST(60,POWER(2,LEAST(attempts+1,6)))*interval '1 second' WHERE id=?",diagnostic,e.get("id"));
  break;
