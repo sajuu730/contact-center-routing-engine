@@ -24,7 +24,7 @@ public class Workers {
  // can still duplicate an event; consumers must deduplicate by the outbox id.
  @Scheduled(fixedDelay=1000) @Transactional public void publish() {
  if(!Boolean.TRUE.equals(db.queryForObject("SELECT pg_try_advisory_xact_lock(74201931)",Boolean.class)))return;
- for(var e:db.queryForList("SELECT * FROM outbox WHERE NOT published ORDER BY id LIMIT 100")){
+ for(var e:db.queryForList("SELECT * FROM outbox WHERE NOT published AND next_attempt_at<=now() ORDER BY id LIMIT 100")){
  String type=e.get("event_type").toString();
  try{
  kafka.send(type.equals("DEAD_LETTER")?"routing.dead-letter":"routing.events",e.get("task_id").toString(),e.get("id")+":"+type).get(5,TimeUnit.SECONDS);
@@ -32,10 +32,10 @@ public class Workers {
  }catch(InterruptedException interrupted){Thread.currentThread().interrupt();break;}
  catch(java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException | org.springframework.kafka.KafkaException failure){
  // Persist only the underlying exception type, never a broker message or credentials.
- // The row remains unpublished and is retried on the next poll.
+ // Exponential retry delay is capped at 60 seconds to avoid hot-looping a failed broker.
  Throwable cause=failure.getCause();
  String diagnostic=(cause==null?failure:cause).getClass().getSimpleName();
- db.update("UPDATE outbox SET attempts=attempts+1,last_error=? WHERE id=?",diagnostic,e.get("id"));
+ db.update("UPDATE outbox SET attempts=attempts+1,last_error=?,next_attempt_at=now()+LEAST(60,POWER(2,LEAST(attempts+1,6)))*interval '1 second' WHERE id=?",diagnostic,e.get("id"));
  break;
  }
  }
