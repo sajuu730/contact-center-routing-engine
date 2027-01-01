@@ -42,9 +42,7 @@ class WorkersTest {
     @Test
     void routeSkipsWhenAnotherWorkerOwnsRedisLease() {
         when(values.setIfAbsent(eq("routing:lock"), anyString(), any(Duration.class))).thenReturn(false);
-
         workers.route();
-
         verifyNoInteractions(service);
         verify(redis, never()).execute(any(DefaultRedisScript.class), anyList(), any());
     }
@@ -53,9 +51,7 @@ class WorkersTest {
     void routeReleasesItsLeaseAfterDrainingQueue() {
         when(values.setIfAbsent(eq("routing:lock"), anyString(), any(Duration.class))).thenReturn(true);
         when(service.route()).thenReturn(true, true, false);
-
         workers.route();
-
         verify(service, times(3)).route();
         verify(redis).execute(any(DefaultRedisScript.class), eq(List.of("routing:lock")), anyString());
     }
@@ -64,9 +60,7 @@ class WorkersTest {
     void routeStopsAfterOneHundredAssignments() {
         when(values.setIfAbsent(eq("routing:lock"), anyString(), any(Duration.class))).thenReturn(true);
         when(service.route()).thenReturn(true);
-
         workers.route();
-
         verify(service, times(100)).route();
         verify(redis).execute(any(DefaultRedisScript.class), eq(List.of("routing:lock")), anyString());
     }
@@ -74,11 +68,8 @@ class WorkersTest {
     @Test
     void monitorExpiresTasksAndFencesTimeoutWithCapturedAttempt() {
         UUID id = UUID.randomUUID();
-        when(db.queryForList(contains("SELECT id,attempts"))).thenReturn(
-                List.of(Map.of("id", id, "attempts", 4)));
-
+        when(db.queryForList(contains("SELECT id,attempts"))).thenReturn(List.of(Map.of("id", id, "attempts", 4)));
         workers.monitor();
-
         verify(service).expire();
         verify(service).finish(id, 4, false);
     }
@@ -86,9 +77,7 @@ class WorkersTest {
     @Test
     void publisherSkipsWhenAdvisoryLockIsUnavailable() {
         when(db.queryForObject(contains("pg_try_advisory_xact_lock"), eq(Boolean.class))).thenReturn(false);
-
         workers.publish();
-
         verify(db, never()).queryForList(anyString());
         verifyNoInteractions(kafka);
     }
@@ -96,12 +85,9 @@ class WorkersTest {
     @Test
     void publisherSendsAndMarksOutboxRowsPublished() {
         when(db.queryForObject(contains("pg_try_advisory_xact_lock"), eq(Boolean.class))).thenReturn(true);
-        when(db.queryForList(contains("FROM outbox"))).thenReturn(List.of(
-                Map.of("id", 7L, "task_id", UUID.randomUUID(), "event_type", "ASSIGNED")));
+        when(db.queryForList(contains("FROM outbox"))).thenReturn(List.of(Map.of("id", 7L, "task_id", UUID.randomUUID(), "event_type", "ASSIGNED")));
         when(kafka.send(anyString(), anyString(), anyString())).thenReturn(CompletableFuture.completedFuture(null));
-
         workers.publish();
-
         verify(kafka).send(eq("routing.events"), anyString(), eq("7:ASSIGNED"));
         verify(db).update(contains("SET published=true"), eq(7L));
     }
@@ -109,50 +95,38 @@ class WorkersTest {
     @Test
     void publisherUsesDeadLetterTopicForTerminalFailures() {
         when(db.queryForObject(contains("pg_try_advisory_xact_lock"), eq(Boolean.class))).thenReturn(true);
-        when(db.queryForList(contains("FROM outbox"))).thenReturn(List.of(
-                Map.of("id", 8L, "task_id", UUID.randomUUID(), "event_type", "DEAD_LETTER")));
+        when(db.queryForList(contains("FROM outbox"))).thenReturn(List.of(Map.of("id", 8L, "task_id", UUID.randomUUID(), "event_type", "DEAD_LETTER")));
         when(kafka.send(anyString(), anyString(), anyString())).thenReturn(CompletableFuture.completedFuture(null));
-
         workers.publish();
-
         verify(kafka).send(eq("routing.dead-letter"), anyString(), eq("8:DEAD_LETTER"));
         verify(db).update(contains("SET published=true"), eq(8L));
     }
 
     @Test
-    void publisherLeavesFailedSendUnpublishedForRetry() {
+    void publisherLeavesFailedSendUnpublishedAndSchedulesBoundedBackoff() {
         when(db.queryForObject(contains("pg_try_advisory_xact_lock"), eq(Boolean.class))).thenReturn(true);
-        when(db.queryForList(contains("FROM outbox"))).thenReturn(List.of(
-                Map.of("id", 9L, "task_id", UUID.randomUUID(), "event_type", "ASSIGNED")));
-        when(kafka.send(anyString(), anyString(), anyString())).thenReturn(
-                CompletableFuture.failedFuture(new IllegalStateException("broker unavailable")));
-
+        when(db.queryForList(contains("FROM outbox"))).thenReturn(List.of(Map.of("id", 9L, "task_id", UUID.randomUUID(), "event_type", "ASSIGNED")));
+        when(kafka.send(anyString(), anyString(), anyString())).thenReturn(CompletableFuture.failedFuture(new IllegalStateException("broker unavailable")));
         assertDoesNotThrow(() -> workers.publish());
-
         verify(db, never()).update(contains("SET published=true"), (Object[]) any());
-        verify(db).update(contains("attempts=attempts+1,last_error=?"), eq("IllegalStateException"), eq(9L));
+        verify(db).update(contains("attempts=attempts+1,last_error=?,next_attempt_at="), eq("IllegalStateException"), eq(9L));
+        verify(db).queryForList(contains("next_attempt_at<=now()"));
     }
 
     @Test
     void publisherRecordsSynchronousKafkaFailureAndLeavesEventPending() {
         when(db.queryForObject(contains("pg_try_advisory_xact_lock"), eq(Boolean.class))).thenReturn(true);
-        when(db.queryForList(contains("FROM outbox"))).thenReturn(List.of(
-                Map.of("id", 11L, "task_id", UUID.randomUUID(), "event_type", "ASSIGNED")));
-        when(kafka.send(anyString(), anyString(), anyString()))
-                .thenThrow(new org.springframework.kafka.KafkaException("broker unavailable"));
-
+        when(db.queryForList(contains("FROM outbox"))).thenReturn(List.of(Map.of("id", 11L, "task_id", UUID.randomUUID(), "event_type", "ASSIGNED")));
+        when(kafka.send(anyString(), anyString(), anyString())).thenThrow(new org.springframework.kafka.KafkaException("broker unavailable"));
         assertDoesNotThrow(() -> workers.publish());
-
         verify(db, never()).update(contains("SET published=true"), (Object[]) any());
-        verify(db).update(contains("attempts=attempts+1,last_error=?"),
-                eq("KafkaException"), eq(11L));
+        verify(db).update(contains("attempts=attempts+1,last_error=?,next_attempt_at="), eq("KafkaException"), eq(11L));
     }
 
     @Test
     void publisherRestoresInterruptAndLeavesEventPending() {
         when(db.queryForObject(contains("pg_try_advisory_xact_lock"), eq(Boolean.class))).thenReturn(true);
-        when(db.queryForList(contains("FROM outbox"))).thenReturn(List.of(
-                Map.of("id", 10L, "task_id", UUID.randomUUID(), "event_type", "ASSIGNED")));
+        when(db.queryForList(contains("FROM outbox"))).thenReturn(List.of(Map.of("id", 10L, "task_id", UUID.randomUUID(), "event_type", "ASSIGNED")));
         when(kafka.send(anyString(), anyString(), anyString())).thenReturn(new CompletableFuture<>());
         try {
             Thread.currentThread().interrupt();
