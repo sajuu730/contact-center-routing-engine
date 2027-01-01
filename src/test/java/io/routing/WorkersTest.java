@@ -46,38 +46,40 @@ class WorkersTest {
         when(values.setIfAbsent(eq("routing:lock"), anyString(), any(Duration.class))).thenReturn(false);
         workers.route();
         verifyNoInteractions(service);
-        verify(redis, never()).execute(any(DefaultRedisScript.class), anyList(), any());
+        verify(redis, never()).execute(any(DefaultRedisScript.class), anyList(), any(Object[].class));
     }
 
     @Test
     void routeReleasesItsLeaseAfterDrainingQueue() {
         when(values.setIfAbsent(eq("routing:lock"), anyString(), any(Duration.class))).thenReturn(true);
-        doReturn(1L).when(redis).execute(any(DefaultRedisScript.class), eq(List.of("routing:lock")), any(), eq("5000"));
+        doReturn(1L).when(redis).execute(any(DefaultRedisScript.class), eq(List.of("routing:lock")), any(Object[].class));
         when(service.route()).thenReturn(true, true, false);
         workers.route();
         verify(service, times(3)).route();
-        verify(redis, times(3)).execute(any(DefaultRedisScript.class), eq(List.of("routing:lock")), any());
+        // Two renewals plus the token-checked release.
+        verify(redis, times(3)).execute(any(DefaultRedisScript.class), eq(List.of("routing:lock")), any(Object[].class));
     }
 
     @Test
     void routeStopsAfterOneHundredAssignments() {
         when(values.setIfAbsent(eq("routing:lock"), anyString(), any(Duration.class))).thenReturn(true);
-        doReturn(1L).when(redis).execute(any(DefaultRedisScript.class), eq(List.of("routing:lock")), any(), eq("5000"));
+        doReturn(1L).when(redis).execute(any(DefaultRedisScript.class), eq(List.of("routing:lock")), any(Object[].class));
         when(service.route()).thenReturn(true);
         workers.route();
         verify(service, times(100)).route();
-        verify(redis, times(101)).execute(any(DefaultRedisScript.class), eq(List.of("routing:lock")), any());
+        // One renewal per assignment plus the token-checked release.
+        verify(redis, times(101)).execute(any(DefaultRedisScript.class), eq(List.of("routing:lock")), any(Object[].class));
     }
-
 
     @Test
     void routeStopsDrainingWhenLeaseRenewalReportsLostOwnership() {
         when(values.setIfAbsent(eq("routing:lock"), anyString(), any(Duration.class))).thenReturn(true);
         when(service.route()).thenReturn(true, true);
-        doReturn(0L).when(redis).execute(any(DefaultRedisScript.class), eq(List.of("routing:lock")), any(), any());
+        doReturn(0L).when(redis).execute(any(DefaultRedisScript.class), eq(List.of("routing:lock")), any(Object[].class));
         workers.route();
         verify(service, times(1)).route();
-        verify(redis).execute(any(DefaultRedisScript.class), eq(List.of("routing:lock")), any(), any());
+        // One failed renewal and one best-effort token-checked release.
+        verify(redis, times(2)).execute(any(DefaultRedisScript.class), eq(List.of("routing:lock")), any(Object[].class));
     }
 
     @Test
