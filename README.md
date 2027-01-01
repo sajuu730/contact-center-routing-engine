@@ -1,4 +1,14 @@
-## Current verification and release status (CI #121, 2027-01-01)
+## Latest verification (CI #125, 2027-01-01)
+
+[CI #125](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/53116397731) verified main commit [9a1cdaf9](https://github.com/sajuu730/contact-center-routing-engine/commit/9a1cdaf95f59f43e469dcb2641cdc4bab1ce5a77). The actual verify job log recorded 57 tests passed, zero failures, errors or skips. JaCoCo measured instruction coverage 931/1065 (87.42%), branch coverage 71/79 (89.87%) and line coverage 106/116 (91.38%); the enforced 85% instruction gate passed. [Coverage artifact](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/53116397731/artifacts/18392207833).
+
+The same run executed a 30-second k6 task-intake workload with 10 virtual users: 55,064 HTTP requests at 1,835.31 requests/s, mean latency 5.32 ms, median 3.05 ms and p95 14.89 ms. HTTP failures were 0/55,064 and checks passed 55,064/55,064 (100%). Both configured thresholds passed. GHCR publication succeeded for commit 9a1cdaf9 with manifest digest `sha256:47edccb9e9a782ed42ed76c163118d1c4391613ef35ead32979921208b2c2d69`.
+
+[Assignment benchmark #15](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/53116379803) ran on implementation commit [464a94d8](https://github.com/sajuu730/contact-center-routing-engine/commit/464a94d83fe8c7e4685d41b265cb2944a5ff63f1), an ancestor of 9a1cdaf9; the intervening commit only changed documentation. The job completed all 100 task lifecycles, with 20 agents and 10 concurrent workers. The database invariant query found zero duplicate active-agent assignments. From the 100 `assignment_ms` observations in the job log, nearest-rank p95 was 921.67 ms and p99 was 1,049.17 ms. [Assignment artifact](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/53116379803/artifacts/18392482845).
+
+**Evidence boundary:** CI #125 verifies the metrics implementation and tests at 9a1cdaf9. Assignment benchmark #15 verifies the immediately preceding application source at 464a94d8. k6 is task-intake HTTP performance, not assignment completion throughput or failover capacity. The subsequent routing-worker lease-renewal change is not covered by these results and must pass its own CI before its behavior is claimed as verified.
+
+## Historical verification (CI #121, 2027-01-01)
 
 [CI #121](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/53103074021) on current `main` commit [72897cb9](https://github.com/sajuu730/contact-center-routing-engine/commit/72897cb9daaf9fe2bb3bf5640c991941aaf336da) completed successfully. The verify job log records 57 tests passed, zero failures, errors or skips. JaCoCo measured instruction coverage 907/1010 (89.80%), branch coverage 71/79 (89.87%) and line coverage 99/109 (90.83%); the enforced 85% instruction gate passed and the [coverage artifact](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/53103074021/artifacts/18387096854) uploaded.
 
