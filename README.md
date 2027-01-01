@@ -1,44 +1,12 @@
-# Contact Center Routing Engine
+## Current verification and release status (CI #121, 2027-01-01)
 
-**A durable, skill-aware task routing service for omnichannel contact centers, built with Java 21 and Spring Boot.**
+[CI #121](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/53103074021) on current `main` commit [72897cb9](https://github.com/sajuu730/contact-center-routing-engine/commit/72897cb9daaf9fe2bb3bf5640c991941aaf336da) completed successfully. The verify job log records 57 tests passed, zero failures, errors or skips. JaCoCo measured instruction coverage 907/1010 (89.80%), branch coverage 71/79 (89.87%) and line coverage 99/109 (90.83%); the enforced 85% instruction gate passed and the [coverage artifact](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/53103074021/artifacts/18387096854) uploaded.
 
-[![CI](https://github.com/sajuu730/contact-center-routing-engine/actions/workflows/ci.yml/badge.svg)](https://github.com/sajuu730/contact-center-routing-engine/actions/workflows/ci.yml)
-![Java 21](https://img.shields.io/badge/Java-21-ED8B00)
-![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5-6DB33F)
-![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-336791)
-![Redis](https://img.shields.io/badge/Redis-7-DC382D)
-![Kafka](https://img.shields.io/badge/Kafka-3.9-231F20)
+The same CI run completed a 30-second k6 task-intake workload with 10 virtual users: 57,852 HTTP requests, 1,927.91 requests/s, mean latency 5.04 ms, median 4.15 ms, p90 8.61 ms and p95 10.84 ms. HTTP failures were 0/57,852 and checks passed 57,852/57,852 (100%). Both configured k6 thresholds passed. GHCR publication succeeded for commit 72897cb9 with pushed manifest digest `sha256:c5670e23165cecbc173ed69f7cd916cfdc4da2dbb4904423d5ab17e0e73a8501`.
 
-[Architecture](#architecture) · [Quick start](#quick-start) · [API contract](#api-contract) · [Reliability](#reliability-model) · [Benchmarks](#verified-benchmark) · [Operations](#operations)
+[Assignment benchmark #13](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/53097357976) ran on implementation commit [0815c745](https://github.com/sajuu730/contact-center-routing-engine/commit/0815c74572397a17c9679b748f4e78f99612cb98), which is an ancestor of 72897cb9; the intervening commit only updates documentation. It submitted 100 tasks with 20 agents and 10 concurrent lifecycle workers. All 100 reached `COMPLETED` in 3.0035 seconds (33.29 completed lifecycles/s); observed assignment latency p95 was 965.50 ms and p99 was 972.67 ms. Client polling interval was 100 ms, there were zero benchmark errors, and the database invariant query found zero duplicate active-agent assignments. [Benchmark artifact 18384921117](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/53097357976/artifacts/18384921117).
 
-## Overview
-
-Contact centers must assign incoming calls, chats and emails to qualified agents while maintaining service levels and avoiding double booking under concurrent demand. This service implements the core routing concepts found in systems such as Twilio TaskRouter, independently of any commercial telephony provider.
-
-It demonstrates transactional task assignment, skill matching, priority-aware scheduling, durable state, distributed coordination, asynchronous event delivery, bounded retries and operational visibility.
-
-### Capabilities
-
-| Area | Implementation |
-| --- | --- |
-| Channels | CALL, CHAT, EMAIL |
-| Routing | Required skill, availability, priority, longest idle agent |
-| Task intake | Validated REST requests and unique idempotency keys |
-| Persistence | PostgreSQL, Flyway migrations, transactional row locking |
-| Coordination | Redis lease with ownership-checked release |
-| Events | Transactional outbox, Kafka event and dead-letter topics |
-| Recovery | No-answer timeout, delayed retries, bounded attempts |
-| Observability | Spring Actuator, Micrometer, Prometheus, provisioned Grafana |
-| Security | HS256 bearer-token verification by default; explicit local-only development bypass |
-| Delivery | Maven, Testcontainers, JaCoCo, Docker Compose, GitHub Actions, GHCR |
-
-## Current verification and release status (CI #120, 2027-01-01)
-
-[CI #120](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/53097366586) on commit [7884bb09](https://github.com/sajuu730/contact-center-routing-engine/commit/7884bb092f8a75f641376a8f244a3fb5022425c4) completed successfully. The raw verify-job log records 57 tests passed, zero failures, errors or skips. JaCoCo measured instruction coverage 907/1010 (89.80%), branch coverage 71/79 (89.87%) and line coverage 99/109 (90.83%); the enforced 85% instruction gate passed and the coverage artifact uploaded ([artifact 18383829147](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/53097366586/artifacts/18383829147)).
-
-The same CI run completed a 30-second k6 task-intake workload with 10 virtual users: 56,113 HTTP requests, 1,870.16 requests/s, mean latency 5.20 ms, median 4.15 ms, p90 8.94 ms and p95 11.36 ms. HTTP failures were 0/56,113 and checks passed 56,113/56,113 (100%). Both configured k6 thresholds passed. GHCR publication succeeded for commit 7884bb09 with pushed manifest digest `sha256:aa4a1d1403015274a0a04f66b8bc0b866d22fe72971467c0ddf83639b712cbe5`.
-
-**Evidence boundary:** CI #120 verifies commit 7884bb09, including the cycle-safe exception-chain implementation and regression tests. The assignment lifecycle benchmark is a separate workflow; no assignment result for this commit is claimed here. k6 measures task-intake HTTP behavior, not completed assignment throughput or failover capacity.
+**Evidence boundary:** CI #121 verifies the current main commit 72897cb9, including the cycle-safe exception-chain implementation and regression tests. Assignment benchmark #13 verifies the same application source tree at ancestor commit 0815c745, but not the documentation-only commit itself. k6 measures task-intake HTTP behavior, not completed assignment throughput or failover capacity.
 
 The offline TaskRouter mapper is included; live Twilio calls, webhook signature verification and TaskRouter reconciliation are not implemented. Redis lease recovery after independent-process crashes and the Kafka-acknowledgement/database-commit crash window still require fault-injection verification. No `v1.0.0` release is published.
 ## Historical release status (CI #69)
