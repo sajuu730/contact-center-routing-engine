@@ -31,9 +31,11 @@ public class Workers {
  db.update("UPDATE outbox SET published=true,last_error=NULL WHERE id=?",e.get("id"));
  }catch(InterruptedException interrupted){Thread.currentThread().interrupt();break;}
  catch(java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException | org.springframework.kafka.KafkaException failure){
- // Persist a bounded diagnostic without storing broker exception messages or credentials.
+ // Persist only the underlying exception type, never a broker message or credentials.
  // The row remains unpublished and is retried on the next poll.
- db.update("UPDATE outbox SET attempts=attempts+1,last_error=? WHERE id=?",failure.getClass().getSimpleName(),e.get("id"));
+ Throwable cause=failure.getCause();
+ String diagnostic=(cause==null?failure:cause).getClass().getSimpleName();
+ db.update("UPDATE outbox SET attempts=attempts+1,last_error=? WHERE id=?",diagnostic,e.get("id"));
  break;
  }
  }
