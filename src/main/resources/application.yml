@@ -1,8 +1,8 @@
 spring:
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/routing}
-    username: ${DB_USER:routing}
-    password: ${DB_PASSWORD:routing}
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
   data:
     redis:
       host: ${REDIS_HOST:localhost}
