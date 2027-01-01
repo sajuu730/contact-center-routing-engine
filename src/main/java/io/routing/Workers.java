@@ -33,14 +33,17 @@ public class Workers {
  catch(java.util.concurrent.ExecutionException | java.util.concurrent.TimeoutException | org.springframework.kafka.KafkaException failure){
  // Persist only the underlying exception type, never a broker message or credentials.
  // Exponential retry delay is capped at 60 seconds to avoid hot-looping a failed broker.
- Throwable cause=failure;
- Set<Throwable> seen=Collections.newSetFromMap(new IdentityHashMap<>());
- seen.add(cause);
- while(cause.getCause()!=null && seen.add(cause.getCause())) cause=cause.getCause();
- String diagnostic=cause.getClass().getSimpleName();
+ String diagnostic=rootCauseType(failure);
  db.update("UPDATE outbox SET attempts=attempts+1,last_error=?,next_attempt_at=now()+LEAST(60,POWER(2,LEAST(attempts+1,6)))*interval '1 second' WHERE id=?",diagnostic,e.get("id"));
  break;
  }
  }
+ }
+ static String rootCauseType(Throwable failure){
+  Throwable cause=failure;
+  Set<Throwable> seen=Collections.newSetFromMap(new IdentityHashMap<>());
+  seen.add(cause);
+  while(cause.getCause()!=null && seen.add(cause.getCause())) cause=cause.getCause();
+  return cause.getClass().getSimpleName();
  }
 }
