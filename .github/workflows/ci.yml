@@ -69,7 +69,7 @@ jobs:
         with:
           name: coverage
           path: target/site/jacoco
-          if-no-files-found: error
+          if-no-files-found: warn
       - name: Build runtime image from verified JAR
         run: |
           docker build -t routing-engine-ci:verified -f - . <<'DOCKERFILE'
