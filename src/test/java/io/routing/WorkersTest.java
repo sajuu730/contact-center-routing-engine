@@ -124,6 +124,16 @@ class WorkersTest {
     }
 
     @Test
+    void publisherRecordsDeepestCauseTypeForWrappedKafkaFailure() {
+        when(db.queryForObject(contains("pg_try_advisory_xact_lock"), eq(Boolean.class))).thenReturn(true);
+        when(db.queryForList(contains("FROM outbox"))).thenReturn(List.of(Map.of("id", 12L, "task_id", UUID.randomUUID(), "event_type", "ASSIGNED")));
+        when(kafka.send(anyString(), anyString(), anyString())).thenThrow(
+                new org.springframework.kafka.KafkaException("send failed", new IllegalStateException("broker unavailable")));
+        assertDoesNotThrow(() -> workers.publish());
+        verify(db).update(contains("attempts=attempts+1,last_error=?,next_attempt_at="), eq("IllegalStateException"), eq(12L));
+    }
+
+    @Test
     void publisherRestoresInterruptAndLeavesEventPending() {
         when(db.queryForObject(contains("pg_try_advisory_xact_lock"), eq(Boolean.class))).thenReturn(true);
         when(db.queryForList(contains("FROM outbox"))).thenReturn(List.of(Map.of("id", 10L, "task_id", UUID.randomUUID(), "event_type", "ASSIGNED")));
