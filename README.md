@@ -357,7 +357,7 @@ SELECT count(*) FROM tasks WHERE state = 'WAITING' AND deadline < now();
 SELECT count(*) FROM outbox WHERE NOT published;
 ```
 
-The provisioned Grafana dashboard tracks persisted SLA breaches and HTTP traffic. Investigate dependency health, queue age and outbox backlog before restarting services. Restore Redis connectivity if routing stalls; restore Kafka to resume event publication. Never delete outstanding tasks to recover the system.
+The application exports the following database-backed Micrometer gauges through `/actuator/prometheus`: `routing.sla.breaches` (persisted breached tasks), `routing.tasks.waiting`, `routing.tasks.assigned`, `routing.outbox.pending` (unpublished outbox rows), and `routing.queue.oldest_waiting_seconds` (age of the oldest waiting task, or zero for an empty queue). These gauges execute lightweight aggregate queries when scraped; keep Prometheus scrape intervals reasonable and monitor database load. The provisioned Grafana dashboard currently visualizes persisted SLA breaches and HTTP traffic; the additional gauges are available for dashboard panels and alert rules. Investigate dependency health, queue age and outbox backlog before restarting services. Restore Redis connectivity if routing stalls; restore Kafka to resume event publication. Never delete outstanding tasks to recover the system.
 
 Stop the local stack with `docker compose down`. Adding `-v` deletes associated volumes and should only be used for disposable environments.
 
