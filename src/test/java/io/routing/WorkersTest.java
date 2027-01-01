@@ -52,6 +52,7 @@ class WorkersTest {
     @Test
     void routeReleasesItsLeaseAfterDrainingQueue() {
         when(values.setIfAbsent(eq("routing:lock"), anyString(), any(Duration.class))).thenReturn(true);
+        doReturn(1L).when(redis).execute(any(DefaultRedisScript.class), eq(List.of("routing:lock")), any(), eq("5000"));
         when(service.route()).thenReturn(true, true, false);
         workers.route();
         verify(service, times(3)).route();
@@ -61,6 +62,7 @@ class WorkersTest {
     @Test
     void routeStopsAfterOneHundredAssignments() {
         when(values.setIfAbsent(eq("routing:lock"), anyString(), any(Duration.class))).thenReturn(true);
+        doReturn(1L).when(redis).execute(any(DefaultRedisScript.class), eq(List.of("routing:lock")), any(), eq("5000"));
         when(service.route()).thenReturn(true);
         workers.route();
         verify(service, times(100)).route();
