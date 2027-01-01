@@ -1,4 +1,14 @@
-## Latest verification (CI #131, 2027-01-01)
+## Latest verification (CI #133, 2027-01-01)
+
+[CI #133](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/53148180187) verified documentation commit [a4fc24ba](https://github.com/sajuu730/contact-center-routing-engine/commit/a4fc24ba64b6b6a5da4313c600561af0f5ff5663). The raw verify-job log reports 58 tests passed, zero failures, errors or skips. JaCoCo measured instruction coverage 960/1,094 (87.75%), branch coverage 73/81 (90.12%) and line coverage 110/120 (91.67%); the enforced 85% instruction gate passed.
+
+The same run executed a 30-second k6 task-intake workload with 10 virtual users: 33,766 HTTP requests at 1,125.31 requests/s, mean latency 8.71 ms, median 6.96 ms and p95 20.03 ms. HTTP failures were 0/33,766 and checks passed 33,766/33,766 (100%); both configured thresholds passed. GHCR publication succeeded with manifest digest `sha256:3d09ca343fe342d33c38ea92c6a496a62babb1b976b1d656b8f203a199cffc86`. The CI log warns that Docker's temporary auth config stores credentials unencrypted; the workflow removes that temporary directory during cleanup.
+
+[Assignment benchmark #18](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/53135141222) verified ancestor implementation commit [117bb3d](https://github.com/sajuu730/contact-center-routing-engine/commit/117bb3d23a6edb869c720dfc4e3af281755ffe06): 100/100 task lifecycles completed with 20 agents and 10 concurrent workers, 29.64 completed lifecycles/s, assignment-observation p95 1,006.90 ms and p99 1,042.64 ms; zero benchmark errors and zero duplicate active-agent assignments. Observation latency includes the 100 ms client polling interval. [Assignment artifact](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/53135141222/artifacts/18400450181).
+
+**Evidence boundary:** CI #133 verifies source and tests associated with a4fc24ba. Assignment benchmark #18 is from ancestor implementation commit 117bb3d; it is not a benchmark of CI #133. k6 measures task-intake HTTP behavior, not assignment completion throughput or failover capacity. Redis independent-process crash recovery, Kafka acknowledgement/database-commit crash-window fault injection, and durable consumer deduplication remain release blockers. The offline Twilio mapper is tested; live webhook authentication and TaskRouter reconciliation are not implemented and require genuine account configuration. No `v1.0.0` release is published.
+
+## Historical verification (CI #131, 2027-01-01)
 
 [CI #131](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/53141222658) verified main commit [4ae3ff22](https://github.com/sajuu730/contact-center-routing-engine/commit/4ae3ff22026bd127510dc392df853018d22d5a67). The raw verify-job log records 58 tests passed, zero failures, errors or skips. JaCoCo measured instruction coverage 960/1,094 (87.75%), branch coverage 73/81 (90.12%) and line coverage 110/120 (91.67%); the enforced 85% instruction gate passed. [Coverage artifact](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/53141222658/artifacts/18402906037).
 
