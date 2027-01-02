@@ -90,7 +90,7 @@ jobs:
           exit 1
       - run: docker run --rm --network host -v "$PWD/load:/scripts:ro" grafana/k6:1.2.3 run -e RUN_ID="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" /scripts/k6.js
       - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: docker/login-action@65b78e6e13532edd9afa3aa52ac7964289d1a9c1
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
