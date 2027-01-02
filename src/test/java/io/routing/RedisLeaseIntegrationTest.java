@@ -99,7 +99,7 @@ class RedisLeaseIntegrationTest {
                     "routing:lock", "replacement-worker", Duration.ofSeconds(5)));
 
             // A delayed cleanup from the expired owner must not remove the replacement lease.
-            redis.execute(new DefaultRedisScript<Long>(
+            redis.execute(new org.springframework.data.redis.core.script.DefaultRedisScript<Long>(
                     "if redis.call('get',KEYS[1]) == ARGV[1] then return redis.call('del',KEYS[1]) else return 0 end",
                     Long.class), java.util.List.of("routing:lock"), originalOwner);
             assertEquals("replacement-worker", secondClient.opsForValue().get("routing:lock"));
