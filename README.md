@@ -1,3 +1,11 @@
+## Latest verified main — CI #166 (2027-01-02)
+
+[CI #166](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/53250859830) verified main commit [f0363e8f](https://github.com/sajuu730/contact-center-routing-engine/commit/f0363e8f468780c69f4695e9a786b6f797e21b8c). The verify job completed successfully. Maven reports **70 tests run, zero failures, zero errors and zero skipped tests**. JaCoCo measured instruction coverage **1,099/1,255 (87.57%)**, branch coverage **86/99 (86.87%)**, and line coverage **138/153 (90.20%)**; the 85% instruction gate passed.
+
+The 30-second k6 task-intake workload used 10 virtual users and completed **50,473 HTTP requests at 1,682.21 requests/s**. Mean latency was **5.80 ms**, median **4.96 ms**, and p95 **11.81 ms**. HTTP failures were **0/50,473** and checks passed **50,473/50,473 (100%)**. The workflow's runtime image push succeeded for this commit with manifest digest `sha256:09c444978657ed9c1c5264ff6d34f53869fb78cf35d68d112b86f9c8fe872321`. GHCR login and logout both succeeded.
+
+**Evidence boundary:** CI #166 verifies commit f0363e8, a documentation-only child of 855cb0ce. The underlying implementation commit 0636c7dd was separately verified by CI #162 and assignment benchmark #29. This CI did not run the assignment benchmark. Task-intake k6 throughput is not assignment-completion throughput. Redis lease expiry/takeover across independent clients is covered by integration tests; hard worker-process kill/restart, Kafka broker acknowledgement/database-commit crash-window fault injection, and downstream side-effect idempotency remain outstanding. No `v1.0.0` release is published.
+
 ## Latest verified main — CI #163 (2027-01-02)
 
 [CI #163](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/53239078767) ran on main commit [c239e9c5](https://github.com/sajuu730/contact-center-routing-engine/commit/c239e9c5a2ce1b1bb34747bbbaae7eeb6ebcae4c). Its verify job completed successfully. The Maven suite reports **70 tests passed, zero failures, zero errors and zero skipped tests**. JaCoCo measured instruction coverage **1,099/1,255 (87.57%)**, branch coverage **86/99 (86.87%)**, and line coverage **138/153 (90.20%)**; the 85% instruction gate passed. [Coverage artifact](https://github.com/sajuu730/contact-center-routing-engine/actions/runs/53239078767/artifacts/18440259884).
