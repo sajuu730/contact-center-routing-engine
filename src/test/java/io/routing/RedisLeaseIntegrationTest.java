@@ -80,4 +80,32 @@ class RedisLeaseIntegrationTest {
         assertNull(redis.opsForValue().get("routing:lock"));
         verify(service, times(2)).route();
     }
+    @Test
+    void expiredLeaseCanBeTakenOverByIndependentRedisClientAfterWorkerCrash() throws InterruptedException {
+        String originalOwner = "worker-process-that-crashed";
+        assertEquals(true, redis.opsForValue().setIfAbsent(
+                "routing:lock", originalOwner, Duration.ofMillis(250)));
+
+        // A second connection factory models a different worker process, not a shared client.
+        LettuceConnectionFactory secondFactory =
+                new LettuceConnectionFactory(REDIS.getHost(), REDIS.getMappedPort(6379));
+        secondFactory.afterPropertiesSet();
+        try {
+            StringRedisTemplate secondClient = new StringRedisTemplate(secondFactory);
+            secondClient.afterPropertiesSet();
+
+            Thread.sleep(400);
+            assertEquals(true, secondClient.opsForValue().setIfAbsent(
+                    "routing:lock", "replacement-worker", Duration.ofSeconds(5)));
+
+            // A delayed cleanup from the expired owner must not remove the replacement lease.
+            redis.execute(new DefaultRedisScript<Long>(
+                    "if redis.call('get',KEYS[1]) == ARGV[1] then return redis.call('del',KEYS[1]) else return 0 end",
+                    Long.class), java.util.List.of("routing:lock"), originalOwner);
+            assertEquals("replacement-worker", secondClient.opsForValue().get("routing:lock"));
+        } finally {
+            secondFactory.destroy();
+        }
+    }
+
 }
