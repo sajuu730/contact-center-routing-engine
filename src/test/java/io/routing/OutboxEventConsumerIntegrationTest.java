@@ -143,4 +143,40 @@ class OutboxEventConsumerIntegrationTest {
         assertEquals(1, db.queryForObject(
                 "SELECT count(*) FROM consumer_inbox WHERE event_id = 9004", Integer.class));
     }
+
+    @Test
+    void rejectsEventIdReuseWithDifferentEventTypeAndPreservesOriginalReceipt() {
+        UUID taskId = (UUID) routing.create(
+                "inbox-type-conflict", "CHAT", "support", 10, 60).get("id");
+        var original = new ConsumerRecord<>("routing.events", 0, 20L,
+                taskId.toString(), "9010:WAITING");
+        var conflicting = new ConsumerRecord<>("routing.events", 0, 21L,
+                taskId.toString(), "9010:ASSIGNED");
+
+        tx.executeWithoutResult(status -> consumer.consume(original));
+
+        assertThrows(IllegalStateException.class,
+                () -> tx.executeWithoutResult(status -> consumer.consume(conflicting)));
+        assertEquals("WAITING", db.queryForObject(
+                "SELECT event_type FROM consumer_inbox WHERE event_id = 9010", String.class));
+    }
+
+    @Test
+    void rejectsEventIdReuseWithDifferentTopicAndPreservesOriginalReceipt() {
+        UUID taskId = (UUID) routing.create(
+                "inbox-topic-conflict", "CHAT", "support", 10, 60).get("id");
+        var original = new ConsumerRecord<>("routing.events", 0, 22L,
+                taskId.toString(), "9011:WAITING");
+        var conflicting = new ConsumerRecord<>("routing.dead-letter", 0, 23L,
+                taskId.toString(), "9011:DEAD_LETTER");
+
+        tx.executeWithoutResult(status -> consumer.consume(original));
+
+        assertThrows(IllegalStateException.class,
+                () -> tx.executeWithoutResult(status -> consumer.consume(conflicting)));
+        assertEquals("routing.events", db.queryForObject(
+                "SELECT topic FROM consumer_inbox WHERE event_id = 9011", String.class));
+        assertEquals("WAITING", db.queryForObject(
+                "SELECT event_type FROM consumer_inbox WHERE event_id = 9011", String.class));
+    }
 }
