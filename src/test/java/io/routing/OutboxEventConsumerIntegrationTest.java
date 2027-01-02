@@ -75,6 +75,42 @@ class OutboxEventConsumerIntegrationTest {
     }
 
     @Test
+    void concurrentDuplicateDeliveriesPersistExactlyOneReceipt() throws Exception {
+        UUID taskId = (UUID) routing.create(
+                "inbox-concurrent", "CHAT", "support", 10, 60).get("id");
+        var event = new ConsumerRecord<>("routing.events", 0, 14L,
+                taskId.toString(), "9005:WAITING");
+
+        var executor = java.util.concurrent.Executors.newFixedThreadPool(2);
+        var ready = new java.util.concurrent.CountDownLatch(2);
+        var start = new java.util.concurrent.CountDownLatch(1);
+        try {
+            java.util.concurrent.Callable<Void> delivery = () -> {
+                ready.countDown();
+                if (!start.await(5, java.util.concurrent.TimeUnit.SECONDS)) {
+                    throw new IllegalStateException("Timed out waiting to start concurrent delivery");
+                }
+                tx.executeWithoutResult(status -> consumer.consume(event));
+                return null;
+            };
+            var first = executor.submit(delivery);
+            var second = executor.submit(delivery);
+
+            assertTrue(ready.await(5, java.util.concurrent.TimeUnit.SECONDS));
+            start.countDown();
+            first.get(10, java.util.concurrent.TimeUnit.SECONDS);
+            second.get(10, java.util.concurrent.TimeUnit.SECONDS);
+        } finally {
+            executor.shutdownNow();
+        }
+
+        assertEquals(1, db.queryForObject(
+                "SELECT count(*) FROM consumer_inbox WHERE event_id = 9005", Integer.class));
+        assertEquals(taskId, db.queryForObject(
+                "SELECT task_id FROM consumer_inbox WHERE event_id = 9005", UUID.class));
+    }
+
+    @Test
     void rollsBackReceiptWhenPayloadValidationFails() {
         UUID taskId = (UUID) routing.create(
                 "inbox-invalid", "CHAT", "support", 10, 60).get("id");
